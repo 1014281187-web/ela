@@ -228,7 +228,9 @@ svg{display:block}
 .cat-line{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .cat-line:last-of-type{border-bottom:none}
 .cat-line .cdot{width:9px;height:9px;border-radius:50%;background:var(--c)}
-.cat-line .cname{flex:1}
+.cat-line .cname{flex:1;cursor:text}
+.cat-line .cname:hover{color:var(--green)}
+.cat-line .cname input{outline:none}
 .cat-line .cnt{font-family:var(--font-mono);font-size:12px;color:var(--ink2)}
 .cat-line .rm{color:#D8BCA0;padding:4px}
 .cat-line .rm:hover{color:var(--chili)}
@@ -1096,8 +1098,11 @@ function renderSettings(){
   $('#catList').innerHTML=state.categories.map((c,idx)=>`
     <div class="cat-line">
       <span class="cdot" style="--c:${esc(c.color)}"></span>
-      <span class="cname">${esc(c.name)}</span>
+      <span class="cname" data-rename="${c.id}" title="点击重命名">${esc(c.name)}</span>
       <span class="cnt">${counts[c.id]||0} 道</span>
+      <button class="mv" data-rename-btn="${c.id}" aria-label="重命名">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1L20 7l-3-3L5 16l-1 4z"/></svg>
+      </button>
       <button class="mv" data-up="${c.id}" aria-label="上移" ${idx===0?'disabled':''}>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15l-6-6-6 6"/></svg>
       </button>
@@ -1116,6 +1121,36 @@ function renderSettings(){
     const [moved]=state.categories.splice(idx,1);
     state.categories.splice(to,0,moved);
     saveCatOrder().then(()=>{renderTabs();renderSettings();});
+  }));
+  const startRename=(id)=>{
+    const c=catById(id);
+    if(!c)return;
+    const nameEl=$('#catList').querySelector(`[data-rename="${id}"]`);
+    if(!nameEl||nameEl.querySelector('input'))return;
+    nameEl.innerHTML=`<input type="text" value="${esc(c.name).replace(/"/g,'&quot;')}" maxlength="20" style="width:100%;padding:6px 10px;border:1px solid var(--celadon);border-radius:8px;background:#fff;font-size:15px;color:var(--ink)" aria-label="分类名称">`;
+    const input=nameEl.querySelector('input');
+    input.focus();input.select();
+    let done=false;
+    const commit=async()=>{
+      if(done)return;done=true;
+      const nv=input.value.trim();
+      if(!nv||nv===c.name){renderSettings();return;}
+      if(state.categories.some(x=>x.id!==id&&x.name===nv)){
+        toast('已有同名分类');renderSettings();return;
+      }
+      c.name=nv;
+      await idbPut('categories',c);
+      await loadData();renderTabs();renderGrid();renderSettings();
+      toast('已重命名');
+    };
+    input.addEventListener('blur',commit);
+    input.addEventListener('keydown',e=>{if(e.key==='Enter')input.blur();if(e.key==='Escape'){done=true;renderSettings();}});
+  };
+  $('#catList').querySelectorAll('[data-rename-btn]').forEach(b=>b.addEventListener('click',()=>{
+    startRename(Number(b.dataset.renameBtn));
+  }));
+  $('#catList').querySelectorAll('[data-rename]').forEach(el=>el.addEventListener('click',()=>{
+    startRename(Number(el.dataset.rename));
   }));
   $('#catList').querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>{
     const id=Number(b.dataset.del);
