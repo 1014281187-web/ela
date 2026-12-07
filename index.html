@@ -468,14 +468,6 @@ svg{display:block}
           导入备份
         </button>
         <input type="file" id="importInput" accept=".json,application/json" class="hidden">
-        <button class="btn" id="fixImgBtn">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4L15 12l-3-3 2.7-2.7z"/></svg>
-          修复图片显示
-        </button>
-        <button class="btn" id="dedupeBtn">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg>
-          重名菜谱整理
-        </button>
         <button class="btn danger" id="wipeBtn">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>
           清空全部数据
@@ -1262,66 +1254,7 @@ $('#tipsSearch').addEventListener('input',e=>{
   tipsTimer=setTimeout(()=>renderTips(e.target.value),120);
 });
 
-/* 图片格式修复：把库里的旧 Blob 图片转成 dataURL 字符串（iOS 不会回收字符串） */
-let fixImgBtnRunning=false;
-$('#fixImgBtn').addEventListener('click',async()=>{
-  fixImgBtnRunning=true;
-  toast('正在修复图片…');
-  let converted=0,dropped=0,touched=0;
-  const recipes=await idbAll('recipes');
-  for(const r of recipes){
-    const imgs=r.images||[];
-    if(!imgs.length)continue;
-    const outImgs=[];
-    let changed=false;
-    for(const im of imgs){
-      try{
-        if(typeof im==='string'&&im.startsWith('data:')){outImgs.push(im);continue;}
-        if(im&&im.size>0){
-          const du=await blobToDataURL(im);
-          if(du){outImgs.push(du);converted++;changed=true;continue;}
-        }
-        dropped++;changed=true;
-      }catch(_){dropped++;changed=true;}
-    }
-    if(changed){r.images=outImgs;await idbPut('recipes',r);touched++;}
-  }
-  await loadData();renderTabs();renderGrid();renderSettings();
-  fixImgBtnRunning=false;
-  toast(touched?`修复完成：转换 ${converted} 张图，清理失效 ${dropped} 张`:'没有需要修复的图片');
-});
 
-/* 同名菜谱去重：同名中保留信息最全的一道（图片多>步骤多>更新新），合并收藏标记 */
-$('#dedupeBtn').addEventListener('click',()=>{
-  const groups={};
-  for(const r of state.recipes)(groups[r.name]=groups[r.name]||[]).push(r);
-  const dupGroups=Object.values(groups).filter(g=>g.length>1);
-  if(!dupGroups.length)return toast('没有发现重名菜谱，无需整理');
-  const total=dupGroups.reduce((s,g)=>s+g.length-1,0);
-  showConfirm(`发现 ${dupGroups.length} 组重名菜谱，将删除多余的 ${total} 道（每组保留内容最全的一道），确定整理吗？`,async()=>{
-    let removed=0;
-    for(const g of dupGroups){
-      g.sort((a,b)=>
-        ((b.images||[]).length-(a.images||[]).length)||
-        ((b.steps||[]).length-(a.steps||[]).length)||
-        ((b.updatedAt||0)-(a.updatedAt||0))
-      );
-      const keep=g[0];
-      keep.favorite=g.some(r=>r.favorite)||!!keep.favorite;
-      // 备份里更全的食材/备注做温和补齐
-      for(const other of g.slice(1)){
-        if(!(keep.notes)&&other.notes)keep.notes=other.notes;
-        if((keep.ingredients||[]).length<(other.ingredients||[]).length)keep.ingredients=other.ingredients;
-        if((keep.seasonings||[]).length<(other.seasonings||[]).length)keep.seasonings=other.seasonings;
-        await idbDel('recipes',other.id);
-        removed++;
-      }
-      await idbPut('recipes',keep);
-    }
-    await loadData();renderTabs();renderGrid();renderSettings();
-    toast(`已整理，删除 ${removed} 道重复菜谱`);
-  },'去重整理');
-});
 
 /* 清空全部数据（菜谱+分类都删，二次确认） */
 $('#wipeBtn').addEventListener('click',()=>{
