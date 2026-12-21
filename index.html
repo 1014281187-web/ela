@@ -384,7 +384,6 @@ svg{display:block}
 .pick-name{font-family:var(--font-display);font-size:23px;font-weight:700;line-height:1.35}
 .pick-meta{font-size:13px;color:var(--ink2);margin-top:5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .pick-meta .cdot{width:8px;height:8px;border-radius:50%;background:var(--c,#C4A98F)}
-.pick-last{font-size:13px;color:var(--ink2);margin-top:6px}
 .pick-actions{display:flex;gap:8px;margin-top:16px}
 .pick-actions .btn{flex:1;justify-content:center;padding:10px 8px;font-size:14px}
 /* 全屏看图 */
@@ -674,7 +673,6 @@ svg{display:block}
     <div class="pick-img" id="pickImg"></div>
     <h3 class="pick-name" id="pickName"></h3>
     <div class="pick-meta" id="pickMeta"></div>
-    <div class="pick-last" id="pickLast"></div>
     <div class="pick-actions">
       <button class="btn" id="pickAgain">换一道</button>
       <button class="btn" id="pickView">看菜谱</button>
@@ -1016,15 +1014,6 @@ function renderGrid(){
 
 /* ============ 详情 ============ */
 let detailId=null,detailIdx=0,noteOpenKeys=new Set();
-function daysAgoText(ts){
-  if(!ts)return '';
-  const diff=Date.now()-Number(ts);
-  if(diff<0)return '今天';
-  const d=Math.floor(diff/86400000);
-  if(d===0)return '今天';
-  if(d===1)return '昨天';
-  return d+' 天前';
-}
 function openDetail(id){
   const r=state.recipes.find(x=>x.id===id);
   detailId=id;detailIdx=0;
@@ -1040,13 +1029,10 @@ function renderDetail(){
   if(!r)return;
   const ov=$('#detailOverlay'),scrollTop=ov.scrollTop;
   const imgs=r.images||[];
-  const d=r.createdAt?new Date(r.createdAt):null;
-  const ds=d&&!isNaN(d)?`${d.getFullYear()} 年 ${d.getMonth()+1} 月 ${d.getDate()} 日`:'';
   const base=Number(r.servings)||2;
   const factor=servingTarget/base;
   const sc=v=>factor===1?v:scaleText(v,factor);
   const hasBody=(r.ingredients&&r.ingredients.length)||(r.seasonings&&r.seasonings.length)||(r.steps&&r.steps.length);
-  const cookedInfo=r.cookCount?`<span>· 做过 ${r.cookCount} 次${r.lastCookedAt?`，上次做：${daysAgoText(r.lastCookedAt)}`:''}</span>`:'';
   const w=$('#detailWrap');
   w.innerHTML=`
     <div class="topbar">
@@ -1075,8 +1061,6 @@ function renderDetail(){
       <div class="detail-meta">
         <span class="cdot" style="--c:${esc(catColor(r.categoryId))}"></span>
         <span>${esc(catName(r.categoryId))}</span>
-        ${ds?`<span>· 存于 ${ds}</span>`:''}
-        ${cookedInfo}
       </div>
     </div>
     ${hasBody?`<div class="serve-row">
@@ -1087,11 +1071,8 @@ function renderDetail(){
       <span class="serve-hint">${servingTarget===base?`原方 ${base} 人份`:`原方 ${base} 人份，食材/调料/步骤已按 ${servingTarget} 人份换算`}</span>
       ${servingTarget!==base?`<button class="serve-reset" id="servReset">恢复原方</button>`:''}
     </div>`:''}
-    <div class="detail-cookrow">
-      ${(r.steps&&r.steps.length)?`<button class="btn primary big" id="dCook">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg> 开始做</button>`:''}
-      <button class="btn" id="dCooked" title="没走完灶台模式？做完也能手动记一笔">✓ 记一次做过</button>
-    </div>
+    ${(r.steps&&r.steps.length)?`<div class="detail-cookrow"><button class="btn primary big" id="dCook">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg> 开始做</button></div>`:''}
     ${(r.ingredients&&r.ingredients.length)?`<section class="section"><h4>食材</h4>
       <ul class="ing-list">${r.ingredients.map(i=>`<li>${fmtIngredient(sc(i))}</li>`).join('')}</ul></section>`:''}
     ${(r.seasonings&&r.seasonings.length)?`<section class="section"><h4>调料</h4>
@@ -1119,11 +1100,6 @@ function renderDetail(){
   if(resetBtn)resetBtn.addEventListener('click',()=>setServing(base));
   const cookBtn=$('#dCook');
   if(cookBtn)cookBtn.addEventListener('click',()=>openCook(r,servingTarget));
-  $('#dCooked').addEventListener('click',async()=>{
-    await markCooked(r);
-    renderDetail();
-    toast(`已记录：第 ${r.cookCount} 次做《${r.name}》`);
-  });
   const th=$('#gThumbs');
   if(th)th.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
     detailIdx=Number(b.dataset.i);renderDetail();
@@ -1490,8 +1466,6 @@ $('#fSave').addEventListener('click',async()=>{
     favorite:old?(old.favorite||false):false,
     createdAt:old?(old.createdAt||Date.now()):Date.now(),
     updatedAt:Date.now(),
-    lastCookedAt:old?(old.lastCookedAt||0):0,
-    cookCount:old?(old.cookCount||0):0,
   };
   if(editingId)rec.id=editingId;
   const wasEditing=!!old;
@@ -1593,33 +1567,48 @@ $('#newCatName').addEventListener('keydown',e=>{if(e.key==='Enter')$('#addCatBtn
 
 /* ============ 调料小科普 ============ */
 const TIPS=[
-  {name:'生抽',tag:'调味基础',desc:'提鲜增咸的主力，颜色较浅。炒菜、凉拌、腌肉都靠它打底。做菜时「先生抽后盐」，最后尝味再补盐，避免过咸。',pairs:['炒青菜','凉拌','腌肉','蘸料']},
+  {name:'生抽',tag:'调味基础',desc:'提鲜增咸的主力，颜色较浅。炒菜、凉拌、腌肉都靠它打底。做菜时「先生抽后盐」，最后尝味再补盐，避免过咸。挑生抽看配料表的「氨基酸态氮」，≥0.8g/100ml 更鲜；家里按减盐生抽定标的话，换普通生抽要适当减量、先尝后补。',pairs:['炒青菜','凉拌','腌肉','蘸料']},
   {name:'老抽',tag:'上色',desc:'颜色深、微甜，基本不提供咸味，专为上色存在。红烧、卤味、酱焖类菜最后补一点，上色就够，放早了颜色发黑发苦。',pairs:['红烧','卤味','酱焖']},
-  {name:'蚝油',tag:'提鲜',desc:'牡蛎熬出的鲜味浓缩，咸中带甜。绿叶菜出锅前加一勺立刻有馆子味；不适合久煮（鲜味会散），也不适合腌辣菜。',pairs:['青菜','菌菇','牛肉','拌面']},
+  {name:'蚝油',tag:'提鲜',desc:'牡蛎熬出的鲜味浓缩，咸中带甜。绿叶菜出锅前加一勺立刻有馆子味；不适合久煮（鲜味会散），也不适合腌辣菜。挑蚝汁排在配料表前面的；开盖后放冰箱冷藏。',pairs:['青菜','菌菇','牛肉','拌面']},
   {name:'料酒',tag:'去腥',desc:'去腥解腻，靠酒精带走腥味，所以要沿锅边淋入让酒气蒸发。腌肉去腥有效；炖汤要少放或不放，避免留酒味。',pairs:['炒肉','炖鱼','腌肉']},
+  {name:'黄酒/花雕酒',tag:'去腥增香',desc:'花雕是半干型黄酒，酒香比普通料酒更醇厚、带一点回甜，适合红烧、卤味、焖肉（如卤牛肉、酱大骨）。沿锅边淋入让酒气挥发；开封后冷藏，尽快用完。',pairs:['卤牛肉','红烧肉','焖鸭','醉虾']},
   {name:'香醋/陈醋',tag:'酸香',desc:'陈醋味重适合红烧、酸辣类；香醋（米醋）味柔适合蘸饺子、拌凉菜。醋遇热会挥发酸味，想要酸香突出就关火前再放。',pairs:['饺子蘸料','凉拌菜','酸辣汤','糖醋']},
-  {name:'白糖/冰糖',tag:'和味提鲜',desc:'不是为了让菜变甜，而是中和咸味、让味道更圆润。炒糖色是红烧肉红亮的关键；冰糖做出来颜色更亮。',pairs:['红烧','糖醋','卤味','提鲜']},
+  {name:'白糖/冰糖',tag:'和味提鲜',desc:'不是为了让菜变甜，而是中和咸味、让味道更圆润。炒糖色是红烧肉红亮的关键；冰糖做出来颜色更亮，敲碎一点更好化。',pairs:['红烧','糖醋','卤味','提鲜']},
   {name:'盐',tag:'百味之本',desc:'最后放的调味，放早了肉会变柴、青菜出水。炖汤要起锅前放；炒菜在食材断生时放，翻匀即可出锅。',pairs:['通用','炖汤','炒菜']},
+  {name:'味精/鸡精',tag:'提鲜',desc:'味精的主角是谷氨酸钠，鸡精则是味精加盐和鸡味香料，两者都含钠，用了它们盐就要减量。出锅前放最鲜，久煮会失鲜；想天然提鲜可以用香菇水、番茄、海带。',pairs:['炒青菜','汤羹','馅料','凉拌']},
+  {name:'姜/蒜/葱',tag:'辛香三件套',desc:'炝锅顺序「先姜后蒜再葱」，蒜末最后出锅前放半份更香。姜适合腌肉炖鱼，葱分葱白（炝锅）和葱花（点缀）。',pairs:['炝锅','腌肉','蒸鱼','炒菜']},
+  {name:'小米辣/鲜辣椒',tag:'鲜辣提味',desc:'小米辣辣度高、二荆条香辣平衡。鲜椒切圈最后下锅保清香；想辣而不燥就去籽去筋；不太能吃辣可用杭椒、彩椒替代。切完别揉眼睛，用油或醋洗手。',pairs:['小煎鸡','小炒肉','凉拌','蘸水']},
+  {name:'干辣椒/辣椒面',tag:'辣香',desc:'干辣椒炝锅要小火，炒糊会发苦；辣椒面适合做油泼辣子，热油分三次泼激出香味。想要「香辣」用二荆条，「暴辣」配朝天椒。',pairs:['油泼','干锅','水煮鱼','凉拌']},
+  {name:'花椒',tag:'麻香',desc:'川菜之魂，麻而不辣。炝锅时冷油下花椒小火炸香再捞掉，麻味更干净；拌凉菜用花椒油比花椒粒方便。',pairs:['川菜','炝锅','凉拌','水煮']},
+  {name:'青花椒/藤椒油',tag:'麻香清冽',desc:'青花椒和藤椒油是「清香型」的麻，带一点柑橘香，比红花椒更清爽。藤椒油不耐久煮，出锅前淋或直接凉拌；青花椒炝锅要冷油小火，几滴就够，别贪多。避光冷藏保存。',pairs:['椒麻鸡','凉拌','水煮','藤椒鱼']},
+  {name:'黑胡椒/白胡椒',tag:'辛香',desc:'黑胡椒香烈配牛肉、西式做法，出锅前现磨；白胡椒温和去寒，适合汤类和羊肉，煲汤时直接撒。腌肉、炖汤去腥用白胡椒更合适。',pairs:['牛排','黑椒牛柳','羊汤','酸辣汤']},
+  {name:'孜然/孜然粉',tag:'烧烤香',desc:'孜然是牛羊肉和干煸类的灵魂。孜然粒用热油小火爆香，孜然粉最后撒避免糊；「一半粒一半粉」香气更有层次，配辣椒面、白芝麻、洋葱更香。',pairs:['孜然羊肉','干煸牛肉丝','烤串','干锅']},
   {name:'八角（大料）',tag:'炖卤香料',desc:'浓香的炖卤灵魂，一颗就够，多则发苦。适合长时间炖煮的肉菜，快炒菜千万别放。',pairs:['炖肉','卤味','红烧牛肉']},
   {name:'香叶/桂皮/草果',tag:'炖卤香料',desc:'卤水三件套：桂皮出甜香、香叶出清香、草果去异增香。整颗下锅，吃前捞出；卤过一次的香料包冷冻可再用一次。',pairs:['卤味','炖肉','酱牛肉']},
-  {name:'花椒',tag:'麻香',desc:'川菜之魂，麻而不辣。炝锅时冷油下花椒小火炸香再捞掉，麻味更干净；拌凉菜用花椒油比花椒粒方便。',pairs:['川菜','炝锅','凉拌','水煮']},
-  {name:'干辣椒/辣椒面',tag:'辣香',desc:'干辣椒炝锅要小火，炒糊会发苦；辣椒面适合做油泼辣子，热油分三次泼激出香味。想要「香辣」用二荆条，「暴辣」配朝天椒。',pairs:['油泼','干锅','水煮鱼','凉拌']},
-  {name:'姜/蒜/葱',tag:'辛香三件套',desc:'炝锅顺序「先姜后蒜再葱」，蒜末最后出锅前放半份更香。姜适合腌肉炖鱼，葱分葱白（炝锅）和葱花（点缀）。',pairs:['炝锅','腌肉','蒸鱼','炒菜']},
-  {name:'淀粉',tag:'勾芡嫩肉',desc:'腌肉时加薄薄一层水淀粉，肉会嫩滑不柴（上浆）；炒菜汁太多时淋芡水让汤汁挂住食材。记口诀「肉上浆、汤勾芡」。',pairs:['炒肉','滑蛋','汤羹']},
-  {name:'香油/芝麻油',tag:'点睛',desc:'香味遇热即散，只用于出锅前几滴或直接凉拌。汤里滴两滴立刻有食欲，炒菜过程别放。',pairs:['凉拌','汤面','蘸料']},
+  {name:'小茴香/白蔻/山奈/陈皮',tag:'卤水进阶',desc:'卤水里的隐形功臣：小茴香给回甘、白蔻去腥增清香、山奈（沙姜）带独特辛香、陈皮解腻还能缓和香料发苦。用量都宜少，每 1-1.5L 水各 1-3g，装料袋一起卤。',pairs:['卤牛肉','卤鸡腿','酱大骨','卤蛋']},
   {name:'十三香/五香粉',tag:'复合香料',desc:'多种香料的现成混合，适合懒人炖馅类：饺子馅、丸子、炖菜各放一小勺即可。炒菜少用，容易抢味。',pairs:['饺子馅','丸子','炖菜']},
-  {name:'豆瓣酱',tag:'川味之魂',desc:'郫县豆瓣酱是川菜底味，要先剁细、小火炒出红油再下菜，这就是「炒出红油」的意思。做回锅肉、麻婆豆腐的必备。',pairs:['回锅肉','麻婆豆腐','水煮','干锅']},
+  {name:'豆瓣酱',tag:'川味之魂',desc:'郫县豆瓣酱是川菜底味，要先剁细、小火炒出红油再下菜，这就是「炒出红油」的意思。做回锅肉、麻婆豆腐的必备。开盖后表面淋一层油封住再冷藏，防氧化发黑。',pairs:['回锅肉','麻婆豆腐','水煮','干锅']},
+  {name:'黄豆酱',tag:'酱香打底',desc:'黄豆酱（东北大酱、黄豆酱）咸鲜带豆香和一点回甜，是酱大骨、卤牛肉、炸酱面的底味。先小火炒透去生酱味再加汤水；它本身很咸，先放酱、盐最后尝味再补。开盖后冷藏。',pairs:['酱大骨','卤牛肉','炸酱面','蘸菜']},
+  {name:'甜面酱',tag:'酱甜回甘',desc:'小麦发酵的甜面酱，甜咸酱香，是回锅肉和京酱肉丝的「回甜」来源，和白糖是搭档不是重复。直接下锅容易糊，先用少许黄酒或水澥开，小火炒香再下菜。',pairs:['回锅肉','京酱肉丝','烤鸭蘸酱','蘸黄瓜']},
+  {name:'豆豉',tag:'发酵鲜香',desc:'黑豆或黄豆发酵而成，咸鲜浓郁，能给菜增加「肉感」。剁碎比整粒出味快，和豆瓣酱一起小火炒红油更香（回锅肉、豆豉蒸排骨）；盐分高，放它就少放盐。',pairs:['回锅肉','豆豉蒸排骨','油麦菜','麻辣香锅']},
+  {name:'红腐乳/白腐乳',tag:'发酵咸鲜',desc:'红腐乳偏甜香、能上色（腐乳空心菜、红烧肉、羊排火锅）；白腐乳更咸鲜，适合蘸料或蒸肉打底。一块约 14g，先压碎再下锅；非常咸，先尝后补盐。开盖后冷藏，让汁液没过腐乳。',pairs:['腐乳空心菜','红烧肉','羊排火锅','蘸羊肉']},
   {name:'番茄酱/番茄沙司',tag:'酸甜调味',desc:'番茄酱是纯番茄浓缩（做糖醋汁、罗宋汤），沙司是调过味的（直接蘸薯条）。糖醋汁黄金比例：1 料酒 2 生抽 3 糖 4 醋 5 水。',pairs:['糖醋','茄汁','罗宋汤']},
-  {name:'黑胡椒/白胡椒',tag:'辛香',desc:'黑胡椒香烈配牛肉、西式做法，出锅前现磨；白胡椒温和去寒，适合汤类和羊肉，煲汤时直接撒。',pairs:['牛排','黑椒牛柳','羊汤','酸辣汤']},
+  {name:'芝麻酱/花生酱',tag:'浓香挂汁',desc:'芝麻酱、花生酱提供浓郁坚果香和挂汁感，是东北麻辣拌、麻酱拌菜和火锅蘸料的主角。芝麻酱用温水或料汁分 3 次加、顺着一个方向搅到酸奶状；挑配料表只有原料的纯酱，开盖冷藏。',pairs:['东北麻辣拌','火锅蘸料','拌面','凉拌菜']},
+  {name:'辣椒油/油泼辣子',tag:'香辣灵魂',desc:'粗辣椒面出香、细辣椒面出辣，一半一半混最好；加白芝麻和几粒花椒。油烧到微微冒烟关火晾十几秒，分 3 次泼进辣椒面，最后滴几滴香醋提香。密封冷藏可放约一个月。',pairs:['凉拌菜','拌面','口水鸡','红油抄手']},
+  {name:'淀粉',tag:'勾芡嫩肉',desc:'腌肉时加薄薄一层水淀粉，肉会嫩滑不柴（上浆），最后封一点油防粘；炒菜汁太多时淋芡水让汤汁挂住食材。玉米淀粉适合上浆勾芡、色亮；土豆淀粉更黏；红薯淀粉适合炸酥肉。记口诀「肉上浆、汤勾芡」。',pairs:['炒肉','滑蛋','汤羹']},
+  {name:'香油/芝麻油',tag:'点睛',desc:'香味遇热即散，只用于出锅前几滴或直接凉拌。汤里滴两滴立刻有食欲，炒菜过程别放。',pairs:['凉拌','汤面','蘸料']},
+  {name:'食用油',tag:'烹调用油',desc:'花生油、菜籽油香气足，适合爆炒；玉米油、葵花籽油味淡，适合清炒和烘焙；初榨橄榄油适合凉拌或低温，不适合中式爆炒；猪油偶尔拌青菜、拌饭很香。油冒大烟说明过热；炸过的油过滤后 2-3 天内用完，别反复炸。',pairs:['炒青菜','爆炒','红烧','拌饭']},
+  {name:'白芝麻/熟芝麻',tag:'点缀增香',desc:'出锅前或装盘后撒一把，增香又好看。生芝麻要干锅小火炒到微黄、有噼啪声再密封避光保存；芝麻久煮会发苦，别早放。黑芝麻香更浓，更适合做馅和芝麻糊。',pairs:['凉拌菜','拌面','烤串','烙饼']},
 ];
-/* 在我的菜谱里找用到该调料的菜（调料清单、食材、步骤、菜名都算） */
+/* 在我的菜谱里找用到该调料的菜（调料清单、食材、步骤、菜名都算；「A/B」命中任意一个即可） */
 function recipesWithSeasoning(name){
-  const key=name.toLowerCase();
+  const keys=String(name||'').split(/[\/、]/).map(s=>s.replace(/（[^（）]*）/g,'').trim().toLowerCase()).filter(Boolean);
+  if(!keys.length)return [];
   return state.recipes.filter(r=>{
     const hay=[
       ...(r.seasonings||[]), ...(r.ingredients||[]), ...(r.steps||[]), r.name||''
     ].join(' ').toLowerCase();
-    return hay.includes(key);
+    return keys.some(k=>hay.includes(k));
   });
 }
 function renderTips(q){
@@ -1643,7 +1632,7 @@ function renderTips(q){
     return;
   }
   html+=items.map(t=>{
-    const mine=recipesWithSeasoning(t.name.split('/')[0]);
+    const mine=recipesWithSeasoning(t.name);
     return `
     <div class="tip-card">
       <h5>${esc(t.name)}<span class="tip-tag">${esc(t.tag)}</span></h5>
@@ -1714,7 +1703,11 @@ $('#exportBtn').addEventListener('click',async()=>{
       const du=await blobToDataURL(b);
       if(du)images.push(du);
     }
-    recipes.push({...r,servings:Number(r.servings)||2,lastCookedAt:Number(r.lastCookedAt)||0,cookCount:Number(r.cookCount)||0,images});
+    const clean={...r};
+    delete clean.lastCookedAt;delete clean.cookCount;
+    clean.servings=Number(r.servings)||2;
+    clean.images=images;
+    recipes.push(clean);
   }
   const data={app:'xiaozao',version:1,exportedAt:new Date().toISOString(),
     categories:state.categories,recipes};
@@ -1770,8 +1763,6 @@ $('#importInput').addEventListener('change',async e=>{
         notes:String(r.notes||''),
         favorite:!!r.favorite,
         servings:Math.max(1,Math.min(12,Math.round(Number(r.servings))||2)),
-        lastCookedAt:Number(r.lastCookedAt)||0,
-        cookCount:Number(r.cookCount)||0,
         createdAt:Number(r.createdAt)||Date.now(),
         updatedAt:Number(r.updatedAt)||0,
       };
@@ -1793,8 +1784,6 @@ $('#importInput').addEventListener('change',async e=>{
         }
         incoming.id=existing.id;
         incoming.favorite=incoming.favorite||existing.favorite;
-        incoming.lastCookedAt=Math.max(incoming.lastCookedAt,Number(existing.lastCookedAt)||0);
-        incoming.cookCount=Math.max(incoming.cookCount,Number(existing.cookCount)||0);
         await idbPut('recipes',incoming);
         updated++;
         continue;
@@ -2031,22 +2020,12 @@ function releaseWakeLock(){
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='visible'&&isElOpen('cookOverlay'))acquireWakeLock();
 });
-/* ---- 做菜历史 ---- */
-async function markCooked(r){
-  if(!r)return;
-  r.lastCookedAt=Date.now();
-  r.cookCount=(Number(r.cookCount)||0)+1;
-  await idbPut('recipes',r);
-}
 $('#cookPrev').addEventListener('click',()=>{if(cookIdx>0){cookIdx--;renderCook();}});
-$('#cookNext').addEventListener('click',async()=>{
+$('#cookNext').addEventListener('click',()=>{
   if(cookIdx<cookRecipe.steps.length-1){cookIdx++;renderCook();}
   else{
-    const r=cookRecipe;
     closeCook();
-    await markCooked(r);
-    if(detailId!=null&&isElOpen('detailOverlay'))renderDetail();
-    toast(`做好了，开饭！已记入做菜历史（第 ${r.cookCount} 次）`);
+    toast('做好了，开饭！');
   }
 });
 $('#cookClose').addEventListener('click',closeCook);
@@ -2075,7 +2054,6 @@ function renderPick(r){
   $('#pickName').textContent=r.name;
   const n=(r.steps||[]).length;
   $('#pickMeta').innerHTML=`<span class="cdot" style="--c:${esc(catColor(r.categoryId))}"></span><span>${esc(catName(r.categoryId))}</span>${n?`<span>· ${n} 步</span>`:''}${Number(r.servings)&&Number(r.servings)!==2?`<span>· 原方 ${Number(r.servings)} 人份</span>`:''}`;
-  $('#pickLast').textContent=r.cookCount?`做过 ${r.cookCount} 次${r.lastCookedAt?`，上次做：${daysAgoText(r.lastCookedAt)}`:''}`:'还没做过，要不试试这道？';
   $('#pickCook').classList.toggle('hidden',!n);
 }
 $('#pickBtn').addEventListener('click',openPick);
