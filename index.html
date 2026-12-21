@@ -47,6 +47,7 @@ svg{display:block}
 /* ---------- 头部 ---------- */
 .wrap{max-width:1060px;margin:0 auto;padding:0 20px calc(60px + env(safe-area-inset-bottom))}
 .app-header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:calc(34px + env(safe-area-inset-top)) 0 6px}
+.brand-row{display:flex;align-items:center;gap:14px}
 .brand{display:flex;align-items:center;gap:12px}
 .seal{
   width:38px;height:38px;border-radius:8px;flex:none;
@@ -106,11 +107,10 @@ svg{display:block}
 .cat-line .mv:disabled{opacity:.25;cursor:default}
 .cat-line .mv:not(:disabled):hover{color:var(--green);background:#FAEFE0}
 
-/* ---------- 快捷筛选 ---------- */
-.filterbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:0 0 16px}
-.filterbar .chip{padding:6px 12px;font-size:13px}
-.filterbar .chip.pick{border-color:#F0C9A8;background:#FFF3E4;color:var(--green);font-weight:600}
-.filterbar .chip.fchip.on{background:var(--ink);border-color:var(--ink);color:#FFF8F0}
+/* ---------- 今天吃什么 ---------- */
+.chip.pick{border-color:#F0C9A8;background:#FFF3E4;color:var(--green);font-weight:600;font-size:13.5px;padding:7px 14px}
+.chip.pick:hover{background:#FDECDA}
+.chip.pick svg{flex:none}
 
 /* ---------- 菜谱卡片 ---------- */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
@@ -138,7 +138,7 @@ svg{display:block}
 .heart:hover{transform:scale(1.08)}
 .heart.faved{color:var(--chili)}
 .card-body{padding:12px 14px 14px}
-.card-body h3{font-family:var(--font-display);font-size:17px;font-weight:700;line-height:1.4}
+.card-body h3{font-family:var(--font-display);font-size:17px;font-weight:700;line-height:1.4;min-height:2.8em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .card-meta{display:flex;align-items:center;gap:6px;margin-top:5px;color:var(--ink2);font-size:13px}
 .card-meta .cdot{width:7px;height:7px;border-radius:50%;background:var(--c,#C4A98F);flex:none}
 .card-meta .steps{font-family:var(--font-mono);font-size:12px}
@@ -430,14 +430,18 @@ svg{display:block}
   .btn.icon{padding:9px}
   .btn#addBtn{padding:10px 12px}
   .btn#addBtn .btxt{display:none}
-  /* 分类标签全部换行展示，手机上压紧间距少占一点高度 */
-  .tabs{gap:6px;padding:2px 0 12px}
-  .tabs .chip{gap:5px;padding:7px 10px;font-size:13px}
-  .tabs .chip .cnt{font-size:11.5px}
-  .filterbar{padding-bottom:10px}
-  .filterbar .chip{padding:8px 14px}
+  /* 手机端：分类做 4 列对齐网格（12 项正好 3 行），标题行右侧放「今天吃什么」 */
+  .brand-row{width:100%;justify-content:space-between;gap:10px}
+  .chip.pick{padding:7px 12px;font-size:13px;gap:5px}
+  .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:2px 0 12px}
+  .tabs .chip{justify-content:center;gap:4px;padding:7px 4px;font-size:13px;min-width:0}
+  .tabs .chip .cnt{font-size:11px}
   /* 设置页分类操作图标加大点击区 */
   .cat-line .mv,.cat-line .rm{width:34px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+}
+@media (max-width:350px){
+  .tabs .chip{font-size:12px;gap:3px;padding:6px 2px}
+  .tabs .chip .cnt{font-size:10px}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -448,11 +452,17 @@ svg{display:block}
 
 <div class="wrap">
   <header class="app-header">
-    <div class="brand">
-      <span class="seal" aria-hidden="true">饿</span>
-      <div>
-        <h1>饿啦</h1>
+    <div class="brand-row">
+      <div class="brand">
+        <span class="seal" aria-hidden="true">饿</span>
+        <div>
+          <h1>饿啦</h1>
+        </div>
       </div>
+      <button class="chip pick" id="pickBtn" title="从当前列表里随机挑一道">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/></svg>
+        今天吃什么
+      </button>
     </div>
     <div class="toolbar" style="padding:0">
       <div class="search-box">
@@ -476,7 +486,6 @@ svg{display:block}
   </header>
 
   <nav class="tabs" id="tabs" aria-label="分类"></nav>
-  <div class="filterbar" id="filterbar" aria-label="快捷筛选"></div>
   <main class="grid" id="grid"></main>
 </div>
 
@@ -890,12 +899,6 @@ function renderTabs(){
     state.tab=ch.dataset.tab==='all'?'all':Number(ch.dataset.tab);
     renderTabs();renderGrid();
   }));
-  /* 手机上分类是单行横滑：重渲染后让当前分类保持在可视区 */
-  const onChip=el.querySelector('.chip.on');
-  if(onChip&&el.scrollWidth>el.clientWidth){
-    const left=onChip.offsetLeft,right=left+onChip.offsetWidth;
-    if(left<el.scrollLeft||right>el.scrollLeft+el.clientWidth)el.scrollLeft=Math.max(0,left-14);
-  }
   enableTabDrag(el);
 }
 
@@ -947,15 +950,6 @@ function enableTouchDrag(el){}
 function allText(r){
   return [r.name||'',catName(r.categoryId),...(r.ingredients||[]),...(r.seasonings||[]),...(r.steps||[]),r.notes||''].join(' ');
 }
-/* 首页只保留「今天吃什么」入口 */
-function renderFilterbar(){
-  const el=$('#filterbar');
-  el.innerHTML=`<button class="chip pick" id="pickBtn" title="从当前列表里随机挑一道">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/></svg>
-      今天吃什么</button>`;
-  $('#pickBtn').addEventListener('click',openPick);
-}
-
 function filteredRecipes(){
   const q=state.q.trim().toLowerCase();
   return state.recipes.filter(r=>{
@@ -2084,6 +2078,7 @@ function renderPick(r){
   $('#pickLast').textContent=r.cookCount?`做过 ${r.cookCount} 次${r.lastCookedAt?`，上次做：${daysAgoText(r.lastCookedAt)}`:''}`:'还没做过，要不试试这道？';
   $('#pickCook').classList.toggle('hidden',!n);
 }
+$('#pickBtn').addEventListener('click',openPick);
 $('#pickAgain').addEventListener('click',openPick);
 $('#pickView').addEventListener('click',()=>{
   const id=lastPickId;
@@ -2195,7 +2190,7 @@ document.addEventListener('keydown',e=>{
   try{
     db=await dbOpen();
     await loadData();
-    renderTabs();renderFilterbar();renderGrid();
+    renderTabs();renderGrid();
     window.addEventListener('scroll',updateToTop,{passive:true});
     ['detailOverlay','formOverlay','settingsOverlay','tipsOverlay'].forEach(id=>{
       const el=document.getElementById(id);
