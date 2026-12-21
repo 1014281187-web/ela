@@ -18,7 +18,7 @@
   --ink:#4A3728;
   --ink2:#7D6753;
   --line:#F0E3D0;
-  --green:#D95F3B;
+  --green:#C24A29;
   --green-deep:#3E2A20;
   --celadon:#F0B269;
   --chili:#D6452F;
@@ -78,7 +78,7 @@ svg{display:block}
 .btn:hover{box-shadow:0 2px 8px rgba(74,55,40,.08)}
 .btn:active{transform:scale(.97)}
 .btn.primary{background:var(--green);border-color:var(--green);color:#FFF8F0}
-.btn.primary:hover{background:#C24E2C}
+.btn.primary:hover{background:#A83F22}
 .btn.icon{padding:10px;border-radius:12px}
 .btn.danger{color:var(--chili);border-color:#F2CFC5}
 .btn.active{background:var(--chili);border-color:var(--chili);color:#FFF8F0}
@@ -96,7 +96,6 @@ svg{display:block}
   transition:background .12s ease,color .12s ease;
 }
 .chip .cnt{font-family:var(--font-mono);font-size:12px;opacity:.75}
-.chip .cdot{width:8px;height:8px;border-radius:50%;background:var(--c,#C4A98F)}
 .chip.on{background:var(--green);border-color:var(--green);color:#FFF8F0}
 .chip{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #tabs{-webkit-user-select:none;user-select:none}
@@ -131,16 +130,16 @@ svg{display:block}
 .heart{
   position:absolute;top:10px;right:10px;
   width:34px;height:34px;border-radius:50%;
-  background:rgba(253,253,251,.88);backdrop-filter:blur(4px);
+  background:rgba(253,253,251,.92);backdrop-filter:blur(4px);
+  box-shadow:0 1px 4px rgba(74,55,40,.10);
   display:flex;align-items:center;justify-content:center;
-  color:#D8BCA0;transition:color .12s ease,transform .12s ease;
+  color:#BFA184;transition:color .12s ease,transform .12s ease;
 }
 .heart:hover{transform:scale(1.08)}
 .heart.faved{color:var(--chili)}
 .card-body{padding:12px 14px 14px}
 .card-body h3{font-family:var(--font-display);font-size:17px;font-weight:700;line-height:1.4;min-height:2.8em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .card-meta{display:flex;align-items:center;gap:6px;margin-top:5px;color:var(--ink2);font-size:13px}
-.card-meta .cdot{width:7px;height:7px;border-radius:50%;background:var(--c,#C4A98F);flex:none}
 .card-meta .steps{font-family:var(--font-mono);font-size:12px}
 
 /* ---------- 空状态 ---------- */
@@ -183,8 +182,7 @@ svg{display:block}
 .thumbs button.on{border-color:var(--green)}
 .detail-head{margin:18px 0 4px}
 .detail-title{font-family:var(--font-display);font-size:32px;font-weight:700;line-height:1.3}
-.detail-meta{display:flex;align-items:center;gap:8px;color:var(--ink2);font-size:13px;margin-top:8px}
-.detail-meta .cdot{width:8px;height:8px;border-radius:50%;background:var(--c,#C4A98F)}
+.detail-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--ink2);font-size:13px;margin-top:8px}
 .detail-cookrow{margin:18px 0 8px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 /* 份量换算 */
 .serve-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 2px}
@@ -254,13 +252,17 @@ svg{display:block}
 }
 .add-img:hover,.add-img.drag{border-color:var(--green);background:#FAEFE0;color:var(--green)}
 .form-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:26px;padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+/* 输入框聚焦：单层主色边框 + 柔光圈，替代原来的双层描边 */
+.field input[type=text]:focus,.field input[type=number]:focus,.field select:focus,.field textarea:focus,
+.add-cat input:focus,.search-box input:focus{
+  outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(194,74,41,.15);
+}
 
 /* ---------- 设置 ---------- */
 .set-block{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-bottom:16px}
 .set-block h4{font-size:13px;letter-spacing:4px;color:var(--ink2);font-weight:600;margin-bottom:14px}
 .cat-line{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .cat-line:last-of-type{border-bottom:none}
-.cat-line .cdot{width:9px;height:9px;border-radius:50%;background:var(--c)}
 .cat-line .cname{flex:1;cursor:text}
 .cat-line .cname:hover{color:var(--green)}
 .cat-line .cname input{outline:none}
@@ -282,8 +284,8 @@ svg{display:block}
 .tip-card .pairs span{font-size:12.5px;background:#FAEFE0;color:#8A5A3B;border-radius:8px;padding:3px 9px}
 .tip-card .mine-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;padding-top:9px;border-top:1px dashed var(--line)}
 .tip-card .mine-label{font-size:12px;color:var(--ink2);letter-spacing:0}
-.tip-card .mine-link{font-size:12.5px;background:#FAEFE0;color:#8A5A3B;border-radius:8px;padding:3px 9px;cursor:pointer}
-.tip-card .mine-link:hover{background:#F4E2CC;color:var(--green)}
+.tip-card .mine-link,.tip-card .pairs .mine-link{font-size:12.5px;background:#FFF;border:1px solid #F0C9A8;color:var(--green);border-radius:8px;padding:2px 9px;cursor:pointer;font-weight:500}
+.tip-card .mine-link:hover,.tip-card .pairs .mine-link:hover{background:#FAEFE0;border-color:var(--green)}
 .tip-empty{text-align:center;color:var(--ink2);padding:50px 20px;font-size:14px}
 
 /* ---------- 灶台模式 ---------- */
@@ -353,7 +355,7 @@ svg{display:block}
   background:rgba(250,239,224,.72);
   -webkit-backdrop-filter:blur(14px);
   backdrop-filter:blur(14px);
-  border-bottom:1px solid rgba(217,95,59,.14);
+  border-bottom:1px solid rgba(194,74,41,.14);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.5);
   padding:0 22px 16px;
 }
@@ -369,6 +371,24 @@ svg{display:block}
 .ing-panel li{padding:7px 0;border-bottom:1px dashed rgba(160,138,117,.28);font-size:16px}
 .ing-panel li:last-child{border-bottom:none}
 .ing-panel li.ing-sep{border-bottom:none;text-align:center;color:var(--ink2);font-size:13px;letter-spacing:4px;padding:6px 0 2px}
+/* 灶台模式：暖棕深色夜间配色（只影响灶台，其他页面保持纸色） */
+#cookOverlay{
+  --paper:#2B211A;--card:#3A2C22;--ink:#F7EADB;--ink2:#C9B29A;--line:#5A4636;
+  background:#2B211A;color:#F7EADB;
+}
+#cookOverlay .cook-top .prog{color:#F0A58C}
+#cookOverlay .cook-btn:hover{background:#4A382B;border-color:var(--celadon);color:#F4B942}
+#cookOverlay .cook-ghost{opacity:.12}
+#cookOverlay .timer-chip{border-color:#5A4636;box-shadow:none}
+#cookOverlay .timer-chip:hover{border-color:var(--celadon);color:#F4B942}
+#cookOverlay .timer-chip svg{color:#F0A58C}
+#cookOverlay .timer-pill .tleft{color:#F4B942}
+#cookOverlay .timer-pill.done{background:#B84323;border-color:#B84323}
+#cookOverlay .cook-nav.next.done{color:#3E2A20}
+#cookOverlay .serve-btn:hover:not(:disabled){color:#F4B942;border-color:var(--celadon)}
+#cookOverlay .ing-panel{background:rgba(43,33,26,.86);border-bottom-color:rgba(240,178,105,.18);box-shadow:none}
+#cookOverlay .ing-panel h4{background:rgba(43,33,26,.96)}
+#cookOverlay .ing-panel li{border-bottom-color:rgba(201,178,154,.18)}
 
 /* ---------- 弹窗 / 提示 ---------- */
 .modal-mask{position:fixed;inset:0;z-index:60;background:rgba(62,42,32,.38);display:flex;align-items:center;justify-content:center;padding:20px;animation:fadein .15s ease both}
@@ -383,7 +403,6 @@ svg{display:block}
 .pick-img .ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#DCC3A5}
 .pick-name{font-family:var(--font-display);font-size:23px;font-weight:700;line-height:1.35}
 .pick-meta{font-size:13px;color:var(--ink2);margin-top:5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.pick-meta .cdot{width:8px;height:8px;border-radius:50%;background:var(--c,#C4A98F)}
 .pick-actions{display:flex;gap:8px;margin-top:16px}
 .pick-actions .btn{flex:1;justify-content:center;padding:10px 8px;font-size:14px}
 /* 全屏看图 */
@@ -724,7 +743,7 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&l
 function fmtIngredient(text){
   return esc(text).replace(/（[^（）]*）|\([^()]*\)/g,m=>`<span class="paren">${m}</span>`);
 }
-const PALETTE=['#D95F3B','#E8A23A','#7FA05A','#C0663A','#A9B26A','#B5544B','#8F9E4E','#D98E5F'];
+const PALETTE=['#C24A29','#E8A23A','#7FA05A','#C0663A','#A9B26A','#B5544B','#8F9E4E','#D98E5F'];
 const POT_SVG='<svg class="pot" width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 11h16"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M9 11V9.5M15 11V9.5"/><path d="M9.5 6.5c0-1 1-1 1-2M13.5 6.5c0-1 1-1 1-2"/></svg>';
 
 let toastTimer=null;
@@ -890,7 +909,7 @@ function renderTabs(){
   let html=`<button class="chip ${state.tab==='all'?'on':''}" data-tab="all">全部 <span class="cnt">${counts.all}</span></button>`;
   for(const c of state.categories){
     html+=`<button class="chip ${state.tab===c.id?'on':''}" data-tab="${c.id}" draggable="true">
-      <span class="cdot" style="--c:${esc(c.color)}"></span>${esc(c.name)} <span class="cnt">${counts[c.id]||0}</span></button>`;
+      ${esc(c.name)} <span class="cnt">${counts[c.id]||0}</span></button>`;
   }
   el.innerHTML=html;
   el.querySelectorAll('.chip').forEach(ch=>ch.addEventListener('click',()=>{
@@ -987,7 +1006,6 @@ function renderGrid(){
       <div class="card-body">
         <h3>${esc(r.name)}</h3>
         <div class="card-meta">
-          <span class="cdot" style="--c:${esc(catColor(r.categoryId))}"></span>
           <span>${esc(catName(r.categoryId))}</span>
           <span class="steps">· ${(r.steps||[]).length} 步</span>
         </div>
@@ -1059,8 +1077,9 @@ function renderDetail(){
     <div class="detail-head">
       <h2 class="detail-title">${esc(r.name)}</h2>
       <div class="detail-meta">
-        <span class="cdot" style="--c:${esc(catColor(r.categoryId))}"></span>
         <span>${esc(catName(r.categoryId))}</span>
+        ${(r.steps&&r.steps.length)?`<span>· ${r.steps.length} 步</span>`:''}
+        ${hasBody?`<span>· 原方 ${base} 人份</span>`:''}
       </div>
     </div>
     ${hasBody?`<div class="serve-row">
@@ -1484,7 +1503,6 @@ function renderSettings(){
   for(const r of state.recipes){const k=r.categoryId??0;counts[k]=(counts[k]||0)+1;}
   $('#catList').innerHTML=state.categories.map((c,idx)=>`
     <div class="cat-line">
-      <span class="cdot" style="--c:${esc(c.color)}"></span>
       <span class="cname" data-rename="${c.id}" title="点击重命名">${esc(c.name)}</span>
       <span class="cnt">${counts[c.id]||0} 道</span>
       <button class="mv" data-rename-btn="${c.id}" aria-label="重命名">
@@ -1624,7 +1642,7 @@ function renderTips(q){
     html+=`<div class="tip-card" style="border-color:#F0C9A8">
       <h5>我的菜谱<span class="tip-tag">搜索匹配 ${myHits.length} 道</span></h5>
       <div class="pairs">${myHits.map(r=>
-        `<span style="cursor:pointer" data-tip-recipe="${r.id}" role="button">${esc(r.name)} · ${esc(catName(r.categoryId))}</span>`).join('')}</div>
+        `<span class="mine-link" data-tip-recipe="${r.id}" role="button">${esc(r.name)} · ${esc(catName(r.categoryId))}</span>`).join('')}</div>
     </div>`;
   }
   if(!items.length&&!myHits.length){
@@ -2053,7 +2071,7 @@ function renderPick(r){
   $('#pickImg').innerHTML=cover&&blobURL(cover)?`<img src="${blobURL(cover)}" alt="">`:`<div class="ph">${POT_SVG}</div>`;
   $('#pickName').textContent=r.name;
   const n=(r.steps||[]).length;
-  $('#pickMeta').innerHTML=`<span class="cdot" style="--c:${esc(catColor(r.categoryId))}"></span><span>${esc(catName(r.categoryId))}</span>${n?`<span>· ${n} 步</span>`:''}${Number(r.servings)&&Number(r.servings)!==2?`<span>· 原方 ${Number(r.servings)} 人份</span>`:''}`;
+  $('#pickMeta').innerHTML=`<span>${esc(catName(r.categoryId))}</span>${n?`<span>· ${n} 步</span>`:''}${Number(r.servings)&&Number(r.servings)!==2?`<span>· 原方 ${Number(r.servings)} 人份</span>`:''}`;
   $('#pickCook').classList.toggle('hidden',!n);
 }
 $('#pickBtn').addEventListener('click',openPick);
