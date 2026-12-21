@@ -577,6 +577,53 @@ $('#confirmCancel').addEventListener('click',closeConfirm);
 $('#confirmMask').addEventListener('click',e=>{if(e.target===e.currentTarget)closeConfirm()});
 function closeConfirm(){$('#confirmMask').classList.add('hidden');confirmOk=null;}
 
+/* ============ 返回手势/返回键路由 ============
+   安卓边缘滑动与返回键会触发 history back。这里给每个打开的页面压一条历史记录，
+   返回时先关闭当前页面（相当于返回上一级），首页时才真正退出应用。
+   顶部叠加优先顺序：cook（灶台）> tips（科普）> form（表单）> settings（设置）> detail（详情） */
+const ROUTE_OVERLAYS=['cookOverlay','tipsOverlay','formOverlay','settingsOverlay','detailOverlay'];
+let hasSentinel=false, ignorePop=0;
+function isElOpen(id){const el=document.getElementById(id);return !!el&&!el.classList.contains('hidden');}
+function routeOpen(){return ROUTE_OVERLAYS.filter(isElOpen);}
+function pushSentinel(){
+  if(hasSentinel)return;
+  try{history.pushState({ela:1},'');hasSentinel=true;}catch(e){}
+}
+/* 打开页面：显示 + 确保有历史哨兵 */
+function openRoute(id){
+  const el=document.getElementById(id);
+  if(!el)return;
+  el.classList.remove('hidden');
+  pushSentinel();
+}
+/* 关闭页面（按钮/Esc）：只隐藏，不主动退历史。
+   历史里最多保留一条哨兵（幽灵），由 popstate 在用户返回时消费，
+   避免 back() 与 pushState 竞态导致页面被导航走。 */
+function closeRoute(id){
+  const el=document.getElementById(id);
+  if(!el||el.classList.contains('hidden'))return;
+  el.classList.add('hidden');
+}
+/* 系统返回（边缘滑动/返回键）到达时：关闭当前最上层 */
+function handleSystemBack(){
+  // 确认弹窗、灶台里的食材面板优先
+  if(!$('#confirmMask').classList.contains('hidden')){closeConfirm();return true;}
+  if(!$('#ingPanel').classList.contains('hidden')&&isElOpen('cookOverlay')){
+    $('#ingPanel').classList.add('hidden');return true;
+  }
+  const opens=routeOpen();
+  if(!opens.length)return false;
+  document.getElementById(opens[0]).classList.add('hidden');
+  return true;
+}
+window.addEventListener('popstate',()=>{
+  if(ignorePop>0){ignorePop--;return;}
+  hasSentinel=false;
+  const handled=handleSystemBack();
+  // 还停留在应用内页面时补回哨兵，保证下一次返回仍然先被应用接管
+  if(handled&&routeOpen().length)pushSentinel();
+});
+
 /* ============ IndexedDB ============ */
 let db;
 function dbOpen(){
@@ -790,8 +837,8 @@ function renderGrid(){
 
 /* ============ 详情 ============ */
 let detailId=null,detailIdx=0;
-function openDetail(id){detailId=id;detailIdx=0;renderDetail();$('#detailOverlay').classList.remove('hidden');}
-function closeDetail(){$('#detailOverlay').classList.add('hidden');detailId=null;}
+function openDetail(id){detailId=id;detailIdx=0;renderDetail();openRoute('detailOverlay');}
+function closeDetail(){closeRoute('detailOverlay');detailId=null;}
 function renderDetail(){
   const r=state.recipes.find(x=>x.id===detailId);
   if(!r)return;
@@ -924,12 +971,12 @@ function openForm(recipe,fromDetail){
   $('#fNotes').value=recipe?(recipe.notes||''):'';
   renderFormImages();
   if(detailWasOpen)closeDetail();
-  $('#formOverlay').classList.remove('hidden');
+  openRoute('formOverlay');
   $('#formOverlay').scrollTop=0;
   setTimeout(()=>$('#fName').focus(),80);
 }
 function closeForm(){
-  $('#formOverlay').classList.add('hidden');
+  closeRoute('formOverlay');
   editingId=null;
   if(detailWasOpen&&detailId!=null){/* 重新打开详情 */}
 }
@@ -1027,8 +1074,8 @@ $('#fCat').addEventListener('change',()=>{
   if(isNew)$('#fNewCat').focus();
 });
 $('#addBtn').addEventListener('click',()=>openForm(null,false));
-$('#formClose').addEventListener('click',()=>{$('#formOverlay').classList.add('hidden');editingId=null;});
-$('#fCancel').addEventListener('click',()=>{$('#formOverlay').classList.add('hidden');editingId=null;});
+$('#formClose').addEventListener('click',()=>{closeRoute('formOverlay');editingId=null;});
+$('#fCancel').addEventListener('click',()=>{closeRoute('formOverlay');editingId=null;});
 $('#imgInput').addEventListener('change',async e=>{
   const files=[...e.target.files];
   e.target.value='';
@@ -1076,7 +1123,7 @@ $('#fSave').addEventListener('click',async()=>{
   };
   if(editingId)rec.id=editingId;
   const id=await idbPut('recipes',rec);
-  $('#formOverlay').classList.add('hidden');
+  closeRoute('formOverlay');
   editingId=null;
   await loadData();renderTabs();renderGrid();
   toast(editingId?'已保存':'已保存菜谱');
@@ -1157,8 +1204,8 @@ function renderSettings(){
     });
   }));
 }
-$('#settingsBtn').addEventListener('click',()=>{renderSettings();$('#settingsOverlay').classList.remove('hidden');});
-$('#settingsClose').addEventListener('click',()=>$('#settingsOverlay').classList.add('hidden'));
+$('#settingsBtn').addEventListener('click',()=>{renderSettings();openRoute('settingsOverlay');});
+$('#settingsClose').addEventListener('click',()=>closeRoute('settingsOverlay'));
 $('#addCatBtn').addEventListener('click',async()=>{
   const name=$('#newCatName').value.trim();
   if(!name)return toast('先填写分类名称');
@@ -1237,17 +1284,17 @@ function renderTips(q){
   list.innerHTML=html;
   list.querySelectorAll('[data-tip-recipe]').forEach(el=>el.addEventListener('click',()=>{
     const id=Number(el.dataset.tipRecipe);
-    $('#tipsOverlay').classList.add('hidden');
+    closeRoute('tipsOverlay');
     openDetail(id);
   }));
 }
 $('#tipsBtn').addEventListener('click',()=>{
   $('#tipsSearch').value='';
   renderTips('');
-  $('#tipsOverlay').classList.remove('hidden');
+  openRoute('tipsOverlay');
   $('#tipsOverlay').scrollTop=0;
 });
-$('#tipsClose').addEventListener('click',()=>$('#tipsOverlay').classList.add('hidden'));
+$('#tipsClose').addEventListener('click',()=>closeRoute('tipsOverlay'));
 let tipsTimer=null;
 $('#tipsSearch').addEventListener('input',e=>{
   clearTimeout(tipsTimer);
@@ -1404,7 +1451,7 @@ function openCook(r){
   $('#ingPanelList').innerHTML=(r.ingredients||[]).map(i=>`<li>${esc(i)}</li>`).join('')
     +((r.seasonings&&r.seasonings.length)?`<li class="ing-sep">— 调料 —</li>`+r.seasonings.map(i=>`<li>${esc(i)}</li>`).join(''):'')
     ||'<li>没有记录食材</li>';
-  $('#cookOverlay').classList.remove('hidden');
+  openRoute('cookOverlay');
   renderCook();
 }
 function renderCook(){
@@ -1434,9 +1481,9 @@ function renderCook(){
 $('#cookPrev').addEventListener('click',()=>{if(cookIdx>0){cookIdx--;renderCook();}});
 $('#cookNext').addEventListener('click',()=>{
   if(cookIdx<cookRecipe.steps.length-1){cookIdx++;renderCook();}
-  else{$('#cookOverlay').classList.add('hidden');toast('做好了，开饭！');}
+  else{closeRoute('cookOverlay');toast('做好了，开饭！');}
 });
-$('#cookClose').addEventListener('click',()=>$('#cookOverlay').classList.add('hidden'));
+$('#cookClose').addEventListener('click',()=>closeRoute('cookOverlay'));
 $('#cookIngBtn').addEventListener('click',()=>$('#ingPanel').classList.remove('hidden'));
 $('#ingClose').addEventListener('click',()=>$('#ingPanel').classList.add('hidden'));
 
@@ -1455,11 +1502,11 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){
     if(!$('#confirmMask').classList.contains('hidden'))return closeConfirm();
     if(!$('#ingPanel').classList.contains('hidden'))return $('#ingPanel').classList.add('hidden');
-    if(!$('#cookOverlay').classList.contains('hidden'))return $('#cookOverlay').classList.add('hidden');
-    if(!$('#tipsOverlay').classList.contains('hidden'))return $('#tipsOverlay').classList.add('hidden');
-    if(!$('#formOverlay').classList.contains('hidden'))return $('#formOverlay').classList.add('hidden');
-    if(!$('#settingsOverlay').classList.contains('hidden'))return $('#settingsOverlay').classList.add('hidden');
-    if(!$('#detailOverlay').classList.contains('hidden'))return closeDetail();
+    if(isElOpen('cookOverlay'))return closeRoute('cookOverlay');
+    if(isElOpen('tipsOverlay'))return closeRoute('tipsOverlay');
+    if(isElOpen('formOverlay'))return closeRoute('formOverlay');
+    if(isElOpen('settingsOverlay'))return closeRoute('settingsOverlay');
+    if(isElOpen('detailOverlay'))return closeDetail();
   }
   if(!$('#cookOverlay').classList.contains('hidden')&&!$('#ingPanel').classList.contains('hidden')===false){
     if(e.key==='ArrowRight')$('#cookNext').click();
