@@ -293,11 +293,14 @@ svg{display:block}
 .cook-bar{height:4px;background:var(--line);flex:none}
 .cook-bar i{display:block;height:100%;background:var(--yolk);transition:width .25s ease}
 .cook-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 22px 0;flex:none}
-.cook-top .cname{font-family:var(--font-display);font-size:17px;letter-spacing:1px;color:var(--ink)}
+.cook-top>div:first-child{min-width:0;flex:1}
+.cook-top>div:last-child{flex:none;display:flex;gap:8px}
+.cook-top .cname{font-family:var(--font-display);font-size:17px;letter-spacing:1px;color:var(--ink);line-height:1.35}
 .cook-top .prog{font-family:var(--font-mono);font-size:13px;color:var(--green)}
 .cook-btn{
   display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:10px;
   border:1px solid var(--line);color:var(--ink2);font-size:14px;background:var(--card);
+  flex:none;white-space:nowrap;
 }
 .cook-btn:hover{background:#FAEFE0;border-color:var(--celadon);color:var(--green)}
 .cook-body{flex:1;display:flex;position:relative;padding:20px 26px;overflow-y:auto;overflow-x:hidden;min-height:0}
@@ -349,46 +352,36 @@ svg{display:block}
 .cook-nav.prev:disabled{opacity:.35}
 .cook-nav.next{background:var(--green);color:#FFF8F0;font-weight:600}
 .cook-nav.next.done{background:var(--yolk);color:var(--ink)}
-/* 食材面板：内嵌在标题下方展开，把步骤内容往下推，不遮挡 */
+/* 食材视图：点「食材」后整屏切换到食材·调料，不再和步骤上下分窗 */
 .ing-panel{
-  flex:none;overflow-y:auto;max-height:42vh;
-  background:rgba(250,239,224,.72);
-  -webkit-backdrop-filter:blur(14px);
-  backdrop-filter:blur(14px);
-  border-bottom:1px solid rgba(194,74,41,.14);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.5);
-  padding:0 22px 16px;
+  flex:1;overflow-y:auto;min-height:0;
+  padding:0 22px calc(24px + env(safe-area-inset-bottom));
 }
 .ing-panel h4{
-  font-size:13px;letter-spacing:4px;color:var(--ink2);margin:0 0 8px;
-  padding:12px 0 6px;display:flex;justify-content:space-between;align-items:center;
-  position:sticky;top:0;z-index:1;background:rgba(250,239,224,.96);
+  font-size:13px;letter-spacing:4px;color:var(--ink2);margin:0 0 6px;
+  padding:12px 0 10px;display:flex;justify-content:space-between;align-items:center;
+  position:sticky;top:0;z-index:1;background:var(--paper);
 }
 .ing-serve-ctl{display:inline-flex;align-items:center;gap:6px;letter-spacing:0}
 .ing-serve-ctl .serve-btn{width:30px;height:30px;font-size:16px}
 #ingServeLabel{min-width:50px;text-align:center;font-weight:600;font-size:13px;letter-spacing:0;color:var(--ink)}
 .ing-panel ul{list-style:none}
-.ing-panel li{padding:7px 0;border-bottom:1px dashed rgba(160,138,117,.28);font-size:16px}
-.ing-panel li:last-child{border-bottom:none}
-.ing-panel li.ing-sep{border-bottom:none;text-align:center;color:var(--ink2);font-size:13px;letter-spacing:4px;padding:6px 0 2px}
-/* 灶台模式：暖棕深色夜间配色（只影响灶台，其他页面保持纸色） */
-#cookOverlay{
-  --paper:#2B211A;--card:#3A2C22;--ink:#F7EADB;--ink2:#C9B29A;--line:#5A4636;
-  background:#2B211A;color:#F7EADB;
+.ing-panel li{
+  padding:12px 0;border-bottom:1px dashed var(--line);
+  font-family:var(--font-display);font-size:clamp(19px,2.8vw,24px);line-height:1.65;font-weight:500;color:var(--ink);
 }
-#cookOverlay .cook-top .prog{color:#F0A58C}
-#cookOverlay .cook-btn:hover{background:#4A382B;border-color:var(--celadon);color:#F4B942}
-#cookOverlay .cook-ghost{opacity:.12}
-#cookOverlay .timer-chip{border-color:#5A4636;box-shadow:none}
-#cookOverlay .timer-chip:hover{border-color:var(--celadon);color:#F4B942}
-#cookOverlay .timer-chip svg{color:#F0A58C}
-#cookOverlay .timer-pill .tleft{color:#F4B942}
-#cookOverlay .timer-pill.done{background:#B84323;border-color:#B84323}
-#cookOverlay .cook-nav.next.done{color:#3E2A20}
-#cookOverlay .serve-btn:hover:not(:disabled){color:#F4B942;border-color:var(--celadon)}
-#cookOverlay .ing-panel{background:rgba(43,33,26,.86);border-bottom-color:rgba(240,178,105,.18);box-shadow:none}
-#cookOverlay .ing-panel h4{background:rgba(43,33,26,.96)}
-#cookOverlay .ing-panel li{border-bottom-color:rgba(201,178,154,.18)}
+.ing-panel li:last-child{border-bottom:none}
+.ing-panel li .paren{font-family:var(--font-body);font-size:.72em;font-weight:400}
+.ing-panel li.ing-sep{
+  border-bottom:none;text-align:center;color:var(--ink2);
+  font-family:var(--font-body);font-size:13px;font-weight:400;letter-spacing:4px;padding:14px 0 4px;
+}
+/* 食材视图打开时：步骤区和底部按钮让位，只显示食材内容（计时胶囊仍保留在底部） */
+#cookOverlay.ing-open .cook-body,
+#cookOverlay.ing-open .cook-foot,
+#cookOverlay.ing-open .cook-ghost{display:none}
+#cookOverlay.ing-open .running-timers{padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+.cook-btn.active{border-color:var(--green);color:var(--green);background:#FAEFE0}
 
 /* ---------- 弹窗 / 提示 ---------- */
 .modal-mask{position:fixed;inset:0;z-index:60;background:rgba(62,42,32,.38);display:flex;align-items:center;justify-content:center;padding:20px;animation:fadein .15s ease both}
@@ -798,7 +791,7 @@ function handleSystemBack(){
   if(!$('#pickMask').classList.contains('hidden')){$('#pickMask').classList.add('hidden');return true;}
   if(!$('#confirmMask').classList.contains('hidden')){closeConfirm();return true;}
   if(!$('#ingPanel').classList.contains('hidden')&&isElOpen('cookOverlay')){
-    $('#ingPanel').classList.add('hidden');return true;
+    setIngPanel(false);return true;
   }
   const opens=routeOpen();
   if(!opens.length)return false;
@@ -1866,16 +1859,31 @@ function openCook(r,servings){
   cookRecipe=r;cookIdx=0;
   servingTarget=Math.max(1,Math.min(12,Number(servings)||Number(r.servings)||2));
   $('#cookName').textContent=r.name;
-  $('#ingPanel').classList.add('hidden');
+  setIngPanel(false);
   renderIngPanel();
   openRoute('cookOverlay');
   acquireWakeLock();
   renderCook();
 }
 function closeCook(){
+  setIngPanel(false);
   closeRoute('cookOverlay');
   clearCookTimers();
   releaseWakeLock();
+}
+function setIngPanel(open){
+  const ov=$('#cookOverlay');
+  if(open){
+    renderIngPanel();
+    $('#ingPanel').classList.remove('hidden');
+    $('#ingPanel').scrollTop=0;
+    ov.classList.add('ing-open');
+    $('#cookIngBtn').classList.add('active');
+  }else{
+    $('#ingPanel').classList.add('hidden');
+    ov.classList.remove('ing-open');
+    $('#cookIngBtn').classList.remove('active');
+  }
 }
 function renderIngPanel(){
   const r=cookRecipe;if(!r)return;
@@ -2047,8 +2055,8 @@ $('#cookNext').addEventListener('click',()=>{
   }
 });
 $('#cookClose').addEventListener('click',closeCook);
-$('#cookIngBtn').addEventListener('click',()=>{renderIngPanel();$('#ingPanel').classList.remove('hidden');});
-$('#ingClose').addEventListener('click',()=>$('#ingPanel').classList.add('hidden'));
+$('#cookIngBtn').addEventListener('click',()=>{setIngPanel($('#ingPanel').classList.contains('hidden'));});
+$('#ingClose').addEventListener('click',()=>setIngPanel(false));
 $('#ingMinus').addEventListener('click',()=>{if(servingTarget>1)setCookServings(servingTarget-1);});
 $('#ingPlus').addEventListener('click',()=>{if(servingTarget<12)setCookServings(servingTarget+1);});
 
@@ -2105,7 +2113,7 @@ document.addEventListener('keydown',e=>{
     if(isElOpen('imgOverlay'))return closeLightbox();
     if(!$('#pickMask').classList.contains('hidden'))return $('#pickMask').classList.add('hidden');
     if(!$('#confirmMask').classList.contains('hidden'))return closeConfirm();
-    if(!$('#ingPanel').classList.contains('hidden'))return $('#ingPanel').classList.add('hidden');
+    if(!$('#ingPanel').classList.contains('hidden'))return setIngPanel(false);
     if(isElOpen('cookOverlay'))return closeCook();
     if(isElOpen('tipsOverlay'))return closeRoute('tipsOverlay');
     if(isElOpen('formOverlay'))return closeRoute('formOverlay');
