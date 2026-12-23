@@ -537,8 +537,8 @@ svg{display:block}
       </div>
     </div>
     <div class="field">
-      <label for="fServings">原方份量 <span style="letter-spacing:0">（下面食材是几人份的量，默认 2）</span></label>
-      <input type="number" id="fServings" min="1" max="12" step="1" value="2" inputmode="numeric" style="width:110px">
+      <label for="fServings">原方份量 <span style="letter-spacing:0">（下面食材是几人份的量，默认 2，可按 0.5 递增）</span></label>
+      <input type="number" id="fServings" min="0.5" max="12" step="0.5" value="2" inputmode="decimal" style="width:110px">
     </div>
     <div class="field">
       <label>图片 <span style="letter-spacing:0">（第一张为封面，可多选）</span></label>
@@ -837,6 +837,13 @@ const idbDel =(s,k)=>idbReq(s,'readwrite',t=>t.delete(k));
 /* ============ 状态 ============ */
 const state={recipes:[],categories:[],tab:'all',favOnly:false,q:''};
 let servingTarget=2;
+/* 份量统一按 0.5 人份为步进，默认 2 人份，范围 0.5–12 */
+function normServings(v){
+  const raw=Number(v);
+  const n=isFinite(raw)&&raw>0?raw:2;
+  return Math.max(0.5,Math.min(12,Math.round(n*2)/2));
+}
+function fmtServing(v){const n=normServings(v);return Number.isInteger(n)?String(n):n.toFixed(1);}
 const blobURLs=new Map();
 /* 图片统一按 dataURL 字符串存取（iOS Safari 会回收 IndexedDB 里的 Blob，字符串不受影响）。
    兼容历史 Blob 数据：读到 Blob 时现场转成 dataURL 并回写。 */
@@ -1029,7 +1036,7 @@ function openDetail(id){
   const r=state.recipes.find(x=>x.id===id);
   detailId=id;detailIdx=0;
   noteOpenKeys.clear();
-  servingTarget=r?(Number(r.servings)||2):2;
+  servingTarget=normServings(r?r.servings:null);
   renderDetail();
   openRoute('detailOverlay');
   $('#detailOverlay').scrollTop=0;
@@ -1040,7 +1047,7 @@ function renderDetail(){
   if(!r)return;
   const ov=$('#detailOverlay'),scrollTop=ov.scrollTop;
   const imgs=r.images||[];
-  const base=Number(r.servings)||2;
+  const base=normServings(r.servings);
   const factor=servingTarget/base;
   const sc=v=>factor===1?v:scaleText(v,factor);
   const hasBody=(r.ingredients&&r.ingredients.length)||(r.seasonings&&r.seasonings.length)||(r.steps&&r.steps.length);
@@ -1072,15 +1079,14 @@ function renderDetail(){
       <div class="detail-meta">
         <span>${esc(catName(r.categoryId))}</span>
         ${(r.steps&&r.steps.length)?`<span>· ${r.steps.length} 步</span>`:''}
-        ${hasBody?`<span>· 原方 ${base} 人份</span>`:''}
       </div>
     </div>
     ${hasBody?`<div class="serve-row">
       <span class="serve-label">份量</span>
-      <button class="serve-btn" id="servMinus" aria-label="减少份量" ${servingTarget<=1?'disabled':''}>−</button>
-      <span class="serve-num">${servingTarget} 人份</span>
+      <button class="serve-btn" id="servMinus" aria-label="减少份量" ${servingTarget<=0.5?'disabled':''}>−</button>
+      <span class="serve-num">${fmtServing(servingTarget)} 人份</span>
       <button class="serve-btn" id="servPlus" aria-label="增加份量" ${servingTarget>=12?'disabled':''}>+</button>
-      <span class="serve-hint">${servingTarget===base?`原方 ${base} 人份`:`原方 ${base} 人份，食材/调料/步骤已按 ${servingTarget} 人份换算`}</span>
+      <span class="serve-hint">${servingTarget===base?`原方 ${fmtServing(base)} 人份`:`食材/调料/步骤已按 ${fmtServing(servingTarget)} 人份换算`}</span>
       ${servingTarget!==base?`<button class="serve-reset" id="servReset">恢复原方</button>`:''}
     </div>`:''}
     ${(r.steps&&r.steps.length)?`<div class="detail-cookrow"><button class="btn primary big" id="dCook">
@@ -1105,10 +1111,10 @@ function renderDetail(){
       toast('已删除');
     });
   });
-  const setServing=n=>{servingTarget=Math.max(1,Math.min(12,n));renderDetail();};
+  const setServing=n=>{servingTarget=normServings(n);renderDetail();};
   const minusBtn=$('#servMinus'),plusBtn=$('#servPlus'),resetBtn=$('#servReset');
-  if(minusBtn)minusBtn.addEventListener('click',()=>setServing(servingTarget-1));
-  if(plusBtn)plusBtn.addEventListener('click',()=>setServing(servingTarget+1));
+  if(minusBtn)minusBtn.addEventListener('click',()=>setServing(servingTarget-0.5));
+  if(plusBtn)plusBtn.addEventListener('click',()=>setServing(servingTarget+0.5));
   if(resetBtn)resetBtn.addEventListener('click',()=>setServing(base));
   const cookBtn=$('#dCook');
   if(cookBtn)cookBtn.addEventListener('click',()=>openCook(r,servingTarget));
@@ -1318,7 +1324,7 @@ function openForm(recipe,fromDetail){
   $('#fName').value=recipe?recipe.name:'';
   buildCatOptions(recipe?recipe.categoryId:null);
   $('#fNewCat').classList.add('hidden');$('#fNewCat').value='';
-  $('#fServings').value=recipe?(Number(recipe.servings)||2):2;
+  $('#fServings').value=recipe?fmtServing(recipe.servings):2;
   $('#fIng').value=(recipe&&recipe.ingredients||[]).join('\n');
   $('#fSeasoning').value=(recipe&&recipe.seasonings||[]).join('\n');
   $('#fSteps').value=(recipe&&recipe.steps||[]).join('\n');
@@ -1464,8 +1470,8 @@ $('#fSave').addEventListener('click',async()=>{
   }
   const splitLines=v=>v.split('\n').map(s=>s.trim()).filter(Boolean);
   const old=editingId?state.recipes.find(r=>r.id===editingId):null;
-  const rawServings=Math.round(Number($('#fServings').value));
-  const servings=Math.max(1,Math.min(12,rawServings||2));
+  const rawServings=Number($('#fServings').value);
+  const servings=normServings(rawServings);
   const rec={
     name,
     categoryId,
@@ -1716,7 +1722,7 @@ $('#exportBtn').addEventListener('click',async()=>{
     }
     const clean={...r};
     delete clean.lastCookedAt;delete clean.cookCount;
-    clean.servings=Number(r.servings)||2;
+    clean.servings=normServings(r.servings);
     clean.images=images;
     recipes.push(clean);
   }
@@ -1773,7 +1779,7 @@ $('#importInput').addEventListener('change',async e=>{
         steps:Array.isArray(r.steps)?r.steps.map(String):[],
         notes:String(r.notes||''),
         favorite:!!r.favorite,
-        servings:Math.max(1,Math.min(12,Math.round(Number(r.servings))||2)),
+        servings:normServings(r.servings),
         createdAt:Number(r.createdAt)||Date.now(),
         updatedAt:Number(r.updatedAt)||0,
       };
@@ -1782,7 +1788,7 @@ $('#importInput').addEventListener('change',async e=>{
       if(sameName.length){
         const incomingKey=JSON.stringify([incoming.ingredients,incoming.seasonings,incoming.steps,incoming.notes,incoming.images.length,incoming.favorite,incoming.servings]);
         const existing=sameName[0];
-        const existingKey=JSON.stringify([existing.ingredients||[],existing.seasonings||[],existing.steps||[],existing.notes||'',(existing.images||[]).length,!!existing.favorite,Number(existing.servings)||2]);
+        const existingKey=JSON.stringify([existing.ingredients||[],existing.seasonings||[],existing.steps||[],existing.notes||'',(existing.images||[]).length,!!existing.favorite,normServings(existing.servings)]);
         if(incomingKey===existingKey){
           skipped++;
           if(incoming.updatedAt>existing.updatedAt){existing.updatedAt=incoming.updatedAt;await idbPut('recipes',existing);}
@@ -1853,11 +1859,11 @@ function scaleText(text,factor){
 
 /* ============ 灶台模式 ============ */
 let cookRecipe=null,cookIdx=0,cookTimers=[],timerSeq=0,timerTickHandle=null,wakeLock=null;
-function cookFactor(){return servingTarget/(Number(cookRecipe&&cookRecipe.servings)||2);}
+function cookFactor(){return servingTarget/normServings(cookRecipe&&cookRecipe.servings);}
 function openCook(r,servings){
   if(!r.steps||!r.steps.length)return;
   cookRecipe=r;cookIdx=0;
-  servingTarget=Math.max(1,Math.min(12,Number(servings)||Number(r.servings)||2));
+  servingTarget=normServings(servings??r.servings);
   $('#cookName').textContent=r.name;
   setIngPanel(false);
   renderIngPanel();
@@ -1888,13 +1894,13 @@ function setIngPanel(open){
 function renderIngPanel(){
   const r=cookRecipe;if(!r)return;
   const f=cookFactor();const sc=v=>f===1?v:scaleText(v,f);
-  $('#ingServeLabel').textContent=servingTarget+' 人份';
+  $('#ingServeLabel').textContent=fmtServing(servingTarget)+' 人份';
   $('#ingPanelList').innerHTML=(r.ingredients||[]).map(i=>`<li>${fmtIngredient(sc(i))}</li>`).join('')
     +((r.seasonings&&r.seasonings.length)?`<li class="ing-sep">— 调料 —</li>`+r.seasonings.map(i=>`<li>${fmtIngredient(sc(i))}</li>`).join(''):'')
     ||'<li>没有记录食材</li>';
 }
 function setCookServings(n){
-  servingTarget=Math.max(1,Math.min(12,n));
+  servingTarget=normServings(n);
   renderIngPanel();renderCook();
 }
 function renderCook(){
@@ -2057,8 +2063,8 @@ $('#cookNext').addEventListener('click',()=>{
 $('#cookClose').addEventListener('click',closeCook);
 $('#cookIngBtn').addEventListener('click',()=>{setIngPanel($('#ingPanel').classList.contains('hidden'));});
 $('#ingClose').addEventListener('click',()=>setIngPanel(false));
-$('#ingMinus').addEventListener('click',()=>{if(servingTarget>1)setCookServings(servingTarget-1);});
-$('#ingPlus').addEventListener('click',()=>{if(servingTarget<12)setCookServings(servingTarget+1);});
+$('#ingMinus').addEventListener('click',()=>{if(servingTarget>0.5)setCookServings(servingTarget-0.5);});
+$('#ingPlus').addEventListener('click',()=>{if(servingTarget<12)setCookServings(servingTarget+0.5);});
 
 /* ============ 今天吃什么 ============ */
 let lastPickId=null;
@@ -2079,7 +2085,7 @@ function renderPick(r){
   $('#pickImg').innerHTML=cover&&blobURL(cover)?`<img src="${blobURL(cover)}" alt="">`:`<div class="ph">${POT_SVG}</div>`;
   $('#pickName').textContent=r.name;
   const n=(r.steps||[]).length;
-  $('#pickMeta').innerHTML=`<span>${esc(catName(r.categoryId))}</span>${n?`<span>· ${n} 步</span>`:''}${Number(r.servings)&&Number(r.servings)!==2?`<span>· 原方 ${Number(r.servings)} 人份</span>`:''}`;
+  $('#pickMeta').innerHTML=`<span>${esc(catName(r.categoryId))}</span>${n?`<span>· ${n} 步</span>`:''}${normServings(r.servings)!==2?`<span>· 原方 ${fmtServing(r.servings)} 人份</span>`:''}`;
   $('#pickCook').classList.toggle('hidden',!n);
 }
 $('#pickBtn').addEventListener('click',openPick);
