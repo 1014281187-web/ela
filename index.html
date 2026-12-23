@@ -203,6 +203,15 @@ svg{display:block}
 .ing-list li{padding:12px 4px;border-bottom:1px dashed var(--line);font-size:16px;line-height:1.7}
 .ing-list li:last-child{border-bottom:none}
 .ing-list li .paren,.ing-panel li .paren{color:var(--ink2);font-size:.92em}
+/* 调料分组：按用途（香料袋 / 调味汁 / 焯水…）分块，组内一条一行 */
+.sea-group + .sea-group{margin-top:14px}
+.sea-group-hd{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:12px;letter-spacing:1px;color:var(--green);background:#FAEFE0;
+  border-radius:999px;padding:3px 10px;font-weight:600;font-family:var(--font-body);
+  margin:0 0 2px;
+}
+.sea-list li{padding:9px 4px;font-size:15.5px;line-height:1.65}
 .step-row{display:flex;gap:16px;padding:14px 4px;border-bottom:1px dashed var(--line);align-items:flex-start}
 .step-row:last-child{border-bottom:none}
 .step-num{
@@ -372,8 +381,9 @@ svg{display:block}
 }
 .ing-panel li:last-child{border-bottom:none}
 .ing-panel li .paren{font-family:var(--font-body);font-size:.72em;font-weight:400}
-.ing-panel li.ing-sep{
-  border-bottom:none;text-align:center;color:var(--ink2);
+.ing-panel li.ing-sub{border-bottom:none;padding:14px 0 2px;line-height:1;font-family:var(--font-body)}
+.ing-panel li.ing-sub .sea-group-hd{font-size:13px;padding:4px 12px}
+.ing-panel li.ing-sep{border-bottom:none;text-align:center;color:var(--ink2);
   font-family:var(--font-body);font-size:13px;font-weight:400;letter-spacing:4px;padding:14px 0 4px;
 }
 /* 食材视图打开时：步骤区和底部按钮让位，只显示食材内容（计时胶囊仍保留在底部） */
@@ -550,8 +560,8 @@ svg{display:block}
       <textarea id="fIng" placeholder="番茄 2个&#10;鸡蛋 3个&#10;葱花 少许"></textarea>
     </div>
     <div class="field">
-      <label for="fSeasoning">调料 <span style="letter-spacing:0">（每行一种，可选）</span></label>
-      <textarea id="fSeasoning" placeholder="生抽 2勺&#10;老抽 半勺&#10;盐 适量"></textarea>
+      <label for="fSeasoning">调料 <span style="letter-spacing:0">（可选，每行一组；用「：」起组名，组内用「、」分隔）</span></label>
+      <textarea id="fSeasoning" placeholder="香料袋：八角 1 个、桂皮 3g&#10;调味汁：生抽 2勺、白糖 1勺&#10;焯水：料酒 2勺、姜片 3 片"></textarea>
     </div>
     <div class="field">
       <label for="fSteps">步骤 <span style="letter-spacing:0">（一步一行）</span></label>
@@ -1030,6 +1040,46 @@ function renderGrid(){
   });
 }
 
+/* ============ 调料分组解析：按顶层「；」分组、「、」分条，括号里的内容不拆 ============ */
+function splitTopLevel(text,seps){
+  const out=[];let cur='',depth=0;
+  for(const ch of String(text)){
+    if(ch==='（'||ch==='('||ch==='【')depth++;
+    else if(ch==='）'||ch===')'||ch==='】')depth=Math.max(0,depth-1);
+    if(depth===0&&seps.includes(ch)){
+      if(cur.trim())out.push(cur.trim());
+      cur='';
+    }else cur+=ch;
+  }
+  if(cur.trim())out.push(cur.trim());
+  return out;
+}
+function parseSeasonings(lines){
+  const groups=[];
+  for(const raw of (lines||[])){
+    const line=String(raw||'').trim();
+    if(!line)continue;
+    for(const seg of splitTopLevel(line,['；',';'])){
+      const m=seg.match(/^([\u4e00-\u9fa5]{1,8})[：:]\s*(.+)$/);
+      if(m)groups.push({title:m[1].trim(),items:splitTopLevel(m[2],['、'])});
+      else groups.push({title:'',items:splitTopLevel(seg,['、'])});
+    }
+  }
+  return groups.filter(g=>g.title||g.items.length);
+}
+function renderSeasoningsHTML(list,sc){
+  const groups=parseSeasonings(list);
+  if(!groups.length)return '';
+  if(groups.length===1&&!groups[0].title&&groups[0].items.length===1){
+    return `<ul class="ing-list"><li>${fmtIngredient(sc(groups[0].items[0]))}</li></ul>`;
+  }
+  return `<div class="sea-groups">`+groups.map(g=>`
+    <div class="sea-group">
+      ${g.title?`<div class="sea-group-hd">${esc(g.title)}</div>`:''}
+      <ul class="ing-list sea-list">${g.items.map(it=>`<li>${fmtIngredient(sc(it))}</li>`).join('')}</ul>
+    </div>`).join('')+`</div>`;
+}
+
 /* ============ 详情 ============ */
 let detailId=null,detailIdx=0,noteOpenKeys=new Set();
 function openDetail(id){
@@ -1094,7 +1144,7 @@ function renderDetail(){
     ${(r.ingredients&&r.ingredients.length)?`<section class="section"><h4>食材</h4>
       <ul class="ing-list">${r.ingredients.map(i=>`<li>${fmtIngredient(sc(i))}</li>`).join('')}</ul></section>`:''}
     ${(r.seasonings&&r.seasonings.length)?`<section class="section"><h4>调料</h4>
-      <ul class="ing-list">${r.seasonings.map(i=>`<li>${fmtIngredient(sc(i))}</li>`).join('')}</ul></section>`:''}
+      ${renderSeasoningsHTML(r.seasonings,sc)}</section>`:''}
     ${(r.steps&&r.steps.length)?`<section class="section"><h4>步骤</h4>
       ${r.steps.map((s,i)=>`<div class="step-row"><span class="step-num">${i+1}</span><p>${esc(sc(s))}</p></div>`).join('')}</section>`:''}
     ${r.notes?`<section class="section"><h4>备注</h4><div id="notesArea">${renderNotesHTML(r.notes)}</div></section>`:''}
@@ -1895,9 +1945,16 @@ function renderIngPanel(){
   const r=cookRecipe;if(!r)return;
   const f=cookFactor();const sc=v=>f===1?v:scaleText(v,f);
   $('#ingServeLabel').textContent=fmtServing(servingTarget)+' 人份';
-  $('#ingPanelList').innerHTML=(r.ingredients||[]).map(i=>`<li>${fmtIngredient(sc(i))}</li>`).join('')
-    +((r.seasonings&&r.seasonings.length)?`<li class="ing-sep">— 调料 —</li>`+r.seasonings.map(i=>`<li>${fmtIngredient(sc(i))}</li>`).join(''):'')
-    ||'<li>没有记录食材</li>';
+  const seaGroups=parseSeasonings(r.seasonings);
+  let html=(r.ingredients||[]).map(i=>`<li>${fmtIngredient(sc(i))}</li>`).join('');
+  if(seaGroups.length){
+    html+='<li class="ing-sep">— 调料 —</li>';
+    for(const g of seaGroups){
+      if(g.title)html+=`<li class="ing-sub"><span class="sea-group-hd">${esc(g.title)}</span></li>`;
+      html+=g.items.map(it=>`<li>${fmtIngredient(sc(it))}</li>`).join('');
+    }
+  }
+  $('#ingPanelList').innerHTML=html||'<li>没有记录食材</li>';
 }
 function setCookServings(n){
   servingTarget=normServings(n);
