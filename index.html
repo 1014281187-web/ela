@@ -203,23 +203,59 @@ svg{display:block}
 .ing-list li{padding:12px 4px;border-bottom:1px dashed var(--line);font-size:16px;line-height:1.7}
 .ing-list li:last-child{border-bottom:none}
 .ing-list li .paren,.ing-panel li .paren{color:var(--ink2);font-size:.92em}
-/* 调料分组：按用途（香料袋 / 调味汁 / 焯水…）分块，组内一条一行 */
-.sea-group + .sea-group{margin-top:14px}
+/* 调料分组：按用途（香料袋 / 湿腌 / 焯水 / 调味…）分块，组内用顿号连成一段 */
+.sea-group + .sea-group{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
 .sea-group-hd{
   display:inline-flex;align-items:center;gap:6px;
   font-size:12px;letter-spacing:1px;color:var(--green);background:#FAEFE0;
   border-radius:999px;padding:3px 10px;font-weight:600;font-family:var(--font-body);
   margin:0 0 2px;
 }
-.sea-list li{padding:9px 4px;font-size:15.5px;line-height:1.65}
-.step-row{display:flex;gap:16px;padding:14px 4px;border-bottom:1px dashed var(--line);align-items:flex-start}
+.sea-line{margin:2px 0 0;padding:0 4px 4px;font-size:15.5px;line-height:1.9;color:var(--ink);word-break:break-word}
+.sea-item{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .12s ease}
+.sea-item:hover{color:var(--green)}
+.sea-item.done{color:var(--ink2);text-decoration:line-through;text-decoration-color:rgba(125,103,83,.45)}
+.sea-sep{color:var(--ink2)}
+/* 备料 / 步骤勾选 */
+.tick{display:flex;align-items:flex-start;gap:10px;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.tick:active{background:#FBF2E4}
+.tick-box{
+  flex:none;width:18px;height:18px;margin-top:3px;border-radius:6px;
+  border:1.5px solid #D6C0A6;background:#FFF;display:flex;align-items:center;justify-content:center;
+  transition:background .12s ease,border-color .12s ease;
+}
+.tick-box::after{content:"";width:8px;height:4px;border-left:2px solid #FFF8F0;border-bottom:2px solid #FFF8F0;transform:rotate(-45deg) translate(1px,-1px);opacity:0}
+.tick.done .tick-box{background:var(--green);border-color:var(--green)}
+.tick.done .tick-box::after{opacity:1}
+.tick-text{flex:1;min-width:0}
+.tick.done .tick-text{color:var(--ink2);text-decoration:line-through;text-decoration-color:rgba(125,103,83,.45)}
+/* 章节跳转条 + 小节进度 */
+.section-nav{
+  position:sticky;top:env(safe-area-inset-top);z-index:5;
+  display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;
+  margin:8px 0 2px;padding:8px 0;background:var(--paper);
+  border-bottom:1px solid var(--line);
+}
+.section-nav::-webkit-scrollbar{display:none}
+.sec-jump{padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:13px;color:var(--ink2);flex:none;transition:background .12s ease,color .12s ease,border-color .12s ease}
+.sec-jump:hover,.sec-jump.on{border-color:var(--celadon);color:var(--green);background:#FAEFE0}
+.sec-tools{display:inline-flex;align-items:center;gap:8px;font-family:var(--font-body);font-size:12px;font-weight:500;letter-spacing:0;color:var(--ink2);white-space:nowrap}
+.sec-progress{font-variant-numeric:tabular-nums}
+.sec-clear{font-family:inherit;font-size:12px;color:var(--green);border-bottom:1px dashed currentColor;padding:0;line-height:1.3}
+.step-row{display:flex;gap:16px;padding:14px 4px;border-bottom:1px dashed var(--line);align-items:flex-start;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .12s ease}
 .step-row:last-child{border-bottom:none}
 .step-num{
   font-family:var(--font-display);font-size:30px;font-weight:700;color:var(--celadon);
   line-height:1;min-width:34px;text-align:right;font-variant-numeric:tabular-nums;flex:none;
   padding-top:3px;
 }
-.step-row p{font-size:16px;line-height:1.75}
+.step-row p{font-size:16px;line-height:1.75;flex:1;min-width:0}
+.step-num .ck{display:none;font-family:var(--font-body);font-size:24px;line-height:1}
+.step-row.done .step-num{color:var(--green)}
+.step-row.done .step-num .n{display:none}
+.step-row.done .step-num .ck{display:inline}
+.step-row.done p{color:var(--ink2)}
+.step-row.current{background:#FAEFE0;border-radius:12px;padding-left:12px;padding-right:12px;margin-left:-8px;margin-right:-8px;border-bottom-color:transparent}
 /* 备注：分段标签 + 折叠 */
 .notes-wrap{position:relative;padding-bottom:8px;border-bottom:1px dashed var(--line)}
 .notes-box{padding:12px 4px 2px;color:var(--ink);white-space:pre-wrap;font-size:16px;line-height:1.8}
@@ -383,6 +419,10 @@ svg{display:block}
 .ing-panel li .paren{font-family:var(--font-body);font-size:.72em;font-weight:400}
 .ing-panel li.ing-sub{border-bottom:none;padding:14px 0 2px;line-height:1;font-family:var(--font-body)}
 .ing-panel li.ing-sub .sea-group-hd{font-size:13px;padding:4px 12px}
+.ing-panel li.ing-sea-line{
+  border-bottom:1px dashed var(--line);padding:6px 0 12px;
+  font-family:var(--font-display);font-size:clamp(17px,2.5vw,21px);line-height:1.8;font-weight:500;color:var(--ink);
+}
 .ing-panel li.ing-sep{border-bottom:none;text-align:center;color:var(--ink2);
   font-family:var(--font-body);font-size:13px;font-weight:400;letter-spacing:4px;padding:14px 0 4px;
 }
@@ -560,8 +600,8 @@ svg{display:block}
       <textarea id="fIng" placeholder="番茄 2个&#10;鸡蛋 3个&#10;葱花 少许"></textarea>
     </div>
     <div class="field">
-      <label for="fSeasoning">调料 <span style="letter-spacing:0">（可选，每行一组；用「：」起组名，组内用「、」分隔）</span></label>
-      <textarea id="fSeasoning" placeholder="香料袋：八角 1 个、桂皮 3g&#10;调味汁：生抽 2勺、白糖 1勺&#10;焯水：料酒 2勺、姜片 3 片"></textarea>
+      <label for="fSeasoning">调料 <span style="letter-spacing:0">（可选，每行一组；用「：」起组名，如 湿腌 / 焯水，组内用「、」分隔）</span></label>
+      <textarea id="fSeasoning" placeholder="香料袋：八角 1 个、桂皮 3g&#10;湿腌：盐 15g、花椒 1g&#10;焯水：料酒 2勺、姜片 3 片"></textarea>
     </div>
     <div class="field">
       <label for="fSteps">步骤 <span style="letter-spacing:0">（一步一行）</span></label>
@@ -1061,35 +1101,86 @@ function parseSeasonings(lines){
     if(!line)continue;
     for(const seg of splitTopLevel(line,['；',';'])){
       const m=seg.match(/^([\u4e00-\u9fa5]{1,8})[：:]\s*(.+)$/);
-      if(m)groups.push({title:m[1].trim(),items:splitTopLevel(m[2],['、'])});
-      else groups.push({title:'',items:splitTopLevel(seg,['、'])});
+      const title=m?m[1].trim():'';
+      const items=splitTopLevel(m?m[2]:seg,['、']);
+      /* 「其他」里带用途备注的（湿腌用 / 焯水 / 炒…）自动拆成对应小组，分类更清楚 */
+      if(title==='其他'){
+        const sub={'湿腌':[],'焯水/入卤':[],'炒料':[],'卤制调味':[]};
+        let hit=false;
+        for(const it of items){
+          const note=(it.match(/（([^（）]*)）/)||[])[1]||'';
+          if(/湿腌/.test(note)){sub['湿腌'].push(it);hit=true;}
+          else if(/焯水/.test(note)){sub['焯水/入卤'].push(it);hit=true;}
+          else if(/炒/.test(note)){sub['炒料'].push(it);hit=true;}
+          else sub['卤制调味'].push(it);
+        }
+        if(hit){
+          for(const k of ['湿腌','焯水/入卤','炒料','卤制调味'])
+            if(sub[k].length)groups.push({title:k,items:sub[k]});
+          continue;
+        }
+      }
+      groups.push({title,items});
     }
   }
   return groups.filter(g=>g.title||g.items.length);
 }
+function seasoningItemsCount(list){return parseSeasonings(list).reduce((n,g)=>n+g.items.length,0);}
 function renderSeasoningsHTML(list,sc){
   const groups=parseSeasonings(list);
   if(!groups.length)return '';
-  if(groups.length===1&&!groups[0].title&&groups[0].items.length===1){
-    return `<ul class="ing-list"><li>${fmtIngredient(sc(groups[0].items[0]))}</li></ul>`;
-  }
+  let idx=0;
+  const lineHtml=items=>items.map(it=>{
+    const i=idx++;
+    const done=tickState.sea.has(i);
+    return `<span class="sea-item${done?' done':''}" data-tick="sea-${i}" role="button" tabindex="0" aria-pressed="${done}">${fmtIngredient(sc(it))}</span>`;
+  }).join('<span class="sea-sep">、</span>');
   return `<div class="sea-groups">`+groups.map(g=>`
     <div class="sea-group">
       ${g.title?`<div class="sea-group-hd">${esc(g.title)}</div>`:''}
-      <ul class="ing-list sea-list">${g.items.map(it=>`<li>${fmtIngredient(sc(it))}</li>`).join('')}</ul>
+      <p class="sea-line">${lineHtml(g.items)}</p>
     </div>`).join('')+`</div>`;
 }
 
 /* ============ 详情 ============ */
 let detailId=null,detailIdx=0,noteOpenKeys=new Set();
+let tickState={ing:new Set(),sea:new Set(),step:new Set()};
+/* 备料 / 步骤勾选按菜谱存在 localStorage，中途离开再回来还在 */
+function loadTicks(id){
+  const empty={ing:new Set(),sea:new Set(),step:new Set()};
+  if(id==null)return empty;
+  try{
+    const raw=JSON.parse(localStorage.getItem('ela_ticks_'+id)||'{}');
+    for(const k of ['ing','sea','step'])
+      if(Array.isArray(raw[k]))empty[k]=new Set(raw[k].filter(n=>Number.isInteger(n)&&n>=0));
+  }catch(_){}
+  return empty;
+}
+function saveTicks(){
+  if(detailId==null)return;
+  try{localStorage.setItem('ela_ticks_'+detailId,JSON.stringify({ing:[...tickState.ing],sea:[...tickState.sea],step:[...tickState.step]}));}catch(_){}
+}
+function clearTicksStorage(id){try{localStorage.removeItem('ela_ticks_'+id);}catch(_){}}
+function secTools(kind,done,total){
+  if(!total)return '';
+  return `<span class="sec-tools"><span class="sec-progress" data-progress="${kind}">${kind==='step'?'已做 ':'已备 '}${done}/${total}</span><button class="sec-clear${done?'':' hidden'}" data-clear="${kind}">清空</button></span>`;
+}
 function openDetail(id){
   const r=state.recipes.find(x=>x.id===id);
   detailId=id;detailIdx=0;
   noteOpenKeys.clear();
   servingTarget=normServings(r?r.servings:null);
+  tickState=loadTicks(id);
+  if(r){
+    const prune=(set,total)=>new Set([...set].filter(n=>n<total));
+    tickState.ing=prune(tickState.ing,(r.ingredients||[]).length);
+    tickState.sea=prune(tickState.sea,seasoningItemsCount(r.seasonings));
+    tickState.step=prune(tickState.step,(r.steps||[]).length);
+  }
   renderDetail();
   openRoute('detailOverlay');
   $('#detailOverlay').scrollTop=0;
+  updateDetailNav();
 }
 function closeDetail(){closeRoute('detailOverlay');detailId=null;}
 function renderDetail(){
@@ -1101,6 +1192,19 @@ function renderDetail(){
   const factor=servingTarget/base;
   const sc=v=>factor===1?v:scaleText(v,factor);
   const hasBody=(r.ingredients&&r.ingredients.length)||(r.seasonings&&r.seasonings.length)||(r.steps&&r.steps.length);
+  const ingTotal=(r.ingredients||[]).length;
+  const seaTotal=seasoningItemsCount(r.seasonings);
+  const stepTotal=(r.steps||[]).length;
+  const ingDone=[...tickState.ing].filter(i=>i<ingTotal).length;
+  const seaDone=[...tickState.sea].filter(i=>i<seaTotal).length;
+  const stepDone=[...tickState.step].filter(i=>i<stepTotal).length;
+  const firstUndone=stepTotal&&stepDone>0&&stepDone<stepTotal?r.steps.findIndex((_,i)=>!tickState.step.has(i)):-1;
+  const navItems=[];
+  if(ingTotal)navItems.push(['sec-ing','食材']);
+  if(seaTotal)navItems.push(['sec-sea','调料']);
+  if(stepTotal)navItems.push(['sec-step','步骤']);
+  if(r.notes)navItems.push(['sec-notes','备注']);
+  const secNav=navItems.length>=2?`<nav class="section-nav" id="sectionNav" aria-label="章节跳转">${navItems.map(([id,label])=>`<button class="sec-jump" data-jump="${id}">${label}</button>`).join('')}</nav>`:'';
   const w=$('#detailWrap');
   w.innerHTML=`
     <div class="topbar">
@@ -1139,15 +1243,16 @@ function renderDetail(){
       <span class="serve-hint">${servingTarget===base?`原方 ${fmtServing(base)} 人份`:`食材/调料/步骤已按 ${fmtServing(servingTarget)} 人份换算`}</span>
       ${servingTarget!==base?`<button class="serve-reset" id="servReset">恢复原方</button>`:''}
     </div>`:''}
-    ${(r.steps&&r.steps.length)?`<div class="detail-cookrow"><button class="btn primary big" id="dCook">
+    ${stepTotal?`<div class="detail-cookrow"><button class="btn primary big" id="dCook">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg> 开始做</button></div>`:''}
-    ${(r.ingredients&&r.ingredients.length)?`<section class="section"><h4>食材</h4>
-      <ul class="ing-list">${r.ingredients.map(i=>`<li>${fmtIngredient(sc(i))}</li>`).join('')}</ul></section>`:''}
-    ${(r.seasonings&&r.seasonings.length)?`<section class="section"><h4>调料</h4>
+    ${secNav}
+    ${ingTotal?`<section class="section" id="sec-ing"><h4>食材${secTools('ing',ingDone,ingTotal)}</h4>
+      <ul class="ing-list">${r.ingredients.map((i,x)=>{const done=tickState.ing.has(x);return `<li class="tick${done?' done':''}" data-tick="ing-${x}" role="button" tabindex="0" aria-pressed="${done}"><span class="tick-box" aria-hidden="true"></span><span class="tick-text">${fmtIngredient(sc(i))}</span></li>`;}).join('')}</ul></section>`:''}
+    ${seaTotal?`<section class="section" id="sec-sea"><h4>调料${secTools('sea',seaDone,seaTotal)}</h4>
       ${renderSeasoningsHTML(r.seasonings,sc)}</section>`:''}
-    ${(r.steps&&r.steps.length)?`<section class="section"><h4>步骤</h4>
-      ${r.steps.map((s,i)=>`<div class="step-row"><span class="step-num">${i+1}</span><p>${esc(sc(s))}</p></div>`).join('')}</section>`:''}
-    ${r.notes?`<section class="section"><h4>备注</h4><div id="notesArea">${renderNotesHTML(r.notes)}</div></section>`:''}
+    ${stepTotal?`<section class="section" id="sec-step"><h4>步骤${secTools('step',stepDone,stepTotal)}</h4>
+      ${r.steps.map((s,i)=>{const done=tickState.step.has(i);const cur=i===firstUndone;return `<div class="step-row${done?' done':''}${cur?' current':''}" data-tick="step-${i}" role="button" tabindex="0" aria-pressed="${done}"><span class="step-num"><span class="n">${i+1}</span><span class="ck">✓</span></span><p>${esc(sc(s))}</p></div>`;}).join('')}</section>`:''}
+    ${r.notes?`<section class="section" id="sec-notes"><h4>备注</h4><div id="notesArea">${renderNotesHTML(r.notes)}</div></section>`:''}
     <div style="height:calc(50px + env(safe-area-inset-bottom))"></div>`;
   $('#dBack').addEventListener('click',closeDetail);
   $('#dFav').addEventListener('click',async()=>{
@@ -1157,6 +1262,7 @@ function renderDetail(){
   $('#dDel').addEventListener('click',()=>{
     showConfirm(`删除《${r.name}》？删除后无法恢复。`,async()=>{
       await idbDel('recipes',r.id);
+      clearTicksStorage(r.id);
       closeDetail();await loadData();renderTabs();renderGrid();
       toast('已删除');
     });
@@ -1195,7 +1301,70 @@ function renderDetail(){
       if(collapsed)noteOpenKeys.delete(key);else noteOpenKeys.add(key);
     }));
   }
+  /* 备料 / 步骤勾选 */
+  const toggleTick=el=>{
+    const [kind,idx]=el.dataset.tick.split('-');
+    const set=tickState[kind];if(!set)return;
+    const n=Number(idx);
+    if(set.has(n))set.delete(n);else set.add(n);
+    saveTicks();refreshTickUI();
+  };
+  w.querySelectorAll('[data-tick]').forEach(el=>{
+    el.addEventListener('click',()=>toggleTick(el));
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleTick(el);}});
+  });
+  w.querySelectorAll('[data-clear]').forEach(btn=>btn.addEventListener('click',e=>{
+    e.stopPropagation();
+    const kind=btn.dataset.clear;
+    if(tickState[kind])tickState[kind].clear();
+    saveTicks();refreshTickUI();
+  }));
+  /* 章节跳转 */
+  w.querySelectorAll('[data-jump]').forEach(btn=>btn.addEventListener('click',()=>{
+    const sec=document.getElementById(btn.dataset.jump);if(!sec)return;
+    const nav=$('#sectionNav');
+    const navH=nav?nav.offsetHeight:0;
+    const top=sec.getBoundingClientRect().top-ov.getBoundingClientRect().top+ov.scrollTop-navH-10;
+    ov.scrollTo({top:Math.max(0,top),behavior:'smooth'});
+  }));
   ov.scrollTop=scrollTop;
+  updateDetailNav();
+}
+
+/* 勾选后只更新受影响的节点，不整页重渲染 */
+function refreshTickUI(){
+  const w=$('#detailWrap');if(!w)return;
+  w.querySelectorAll('[data-tick]').forEach(el=>{
+    const [kind,idx]=el.dataset.tick.split('-');
+    const on=!!(tickState[kind]&&tickState[kind].has(Number(idx)));
+    el.classList.toggle('done',on);
+    el.setAttribute('aria-pressed',on?'true':'false');
+  });
+  ['ing','sea','step'].forEach(kind=>{
+    const items=w.querySelectorAll(`[data-tick^="${kind}-"]`);
+    let done=0;items.forEach(el=>{if(el.classList.contains('done'))done++;});
+    const prog=w.querySelector(`[data-progress="${kind}"]`);
+    if(prog)prog.textContent=(kind==='step'?'已做 ':'已备 ')+done+'/'+items.length;
+    const clr=w.querySelector(`[data-clear="${kind}"]`);
+    if(clr)clr.classList.toggle('hidden',done===0);
+  });
+  const steps=[...w.querySelectorAll('.step-row')];
+  const total=steps.length;let doneCount=0,firstUndone=-1;
+  steps.forEach((row,i)=>{if(row.classList.contains('done'))doneCount++;else if(firstUndone<0)firstUndone=i;});
+  steps.forEach((row,i)=>row.classList.toggle('current',doneCount>0&&doneCount<total&&i===firstUndone));
+  updateDetailNav();
+}
+function updateDetailNav(){
+  const nav=$('#sectionNav');if(!nav)return;
+  const ov=$('#detailOverlay');if(!ov||ov.classList.contains('hidden'))return;
+  const navBottom=nav.getBoundingClientRect().bottom;
+  const btns=[...nav.querySelectorAll('[data-jump]')];
+  let active=btns.length?btns[0].dataset.jump:null;
+  for(const b of btns){
+    const sec=document.getElementById(b.dataset.jump);
+    if(sec&&sec.getBoundingClientRect().top<=navBottom+24)active=b.dataset.jump;
+  }
+  btns.forEach(b=>b.classList.toggle('on',b.dataset.jump===active));
 }
 
 /* ============ 备注分段 / 折叠 ============ */
@@ -1745,6 +1914,7 @@ $('#wipeBtn').addEventListener('click',()=>{
         t.onsuccess=res;t.onerror=()=>rej(t.error);
       });
     }
+    try{Object.keys(localStorage).filter(k=>k.startsWith('ela_ticks_')).forEach(k=>localStorage.removeItem(k));}catch(_){}
     state.tab='all';state.q='';$('#search').value='';
     state.favOnly=false;$('#favToggle').classList.remove('active');
     await loadData();renderTabs();renderGrid();renderSettings();
@@ -1951,7 +2121,7 @@ function renderIngPanel(){
     html+='<li class="ing-sep">— 调料 —</li>';
     for(const g of seaGroups){
       if(g.title)html+=`<li class="ing-sub"><span class="sea-group-hd">${esc(g.title)}</span></li>`;
-      html+=g.items.map(it=>`<li>${fmtIngredient(sc(it))}</li>`).join('');
+      html+=`<li class="ing-sea-line">${g.items.map(it=>fmtIngredient(sc(it))).join('<span class="sea-sep">、</span>')}</li>`;
     }
   }
   $('#ingPanelList').innerHTML=html||'<li>没有记录食材</li>';
@@ -2261,7 +2431,7 @@ document.addEventListener('keydown',e=>{
     window.addEventListener('scroll',updateToTop,{passive:true});
     ['detailOverlay','formOverlay','settingsOverlay','tipsOverlay'].forEach(id=>{
       const el=document.getElementById(id);
-      if(el)el.addEventListener('scroll',updateToTop,{passive:true});
+      if(el)el.addEventListener('scroll',()=>{updateToTop();if(id==='detailOverlay')updateDetailNav();},{passive:true});
     });
     updateToTop();
   }catch(err){
